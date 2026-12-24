@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chơi tình huống · SafeLife</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,500,0..1,0&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/style.css">
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<script src="/assets/js/tailwind.config.js"></script>
+<style>
+  /* Khung cảnh SVG và hoạt cảnh nhân vật (chuyển từ docs/prototype.html). */
+  .stage { overflow-x: auto; overflow-y: hidden; background: #0b1a1b; display: flex; }
+  .stage > svg { display: block; width: 100%; min-width: 640px; height: auto; margin: 0 auto; align-self: flex-start; animation: fi .45s ease-out; }
+  @media (max-width: 760px) { .stage > svg.fit { min-width: 0; height: 300px; } }
+  @keyframes fi { from { opacity: 0; transform: scale(1.14); } }
+  svg text { font-family: "Be Vietnam Pro", sans-serif; font-weight: 700; }
+  .hot { cursor: pointer; outline: none; }
+  .ring { fill: transparent; stroke: transparent; stroke-width: 5; }
+  .hot:hover .ring, .hot:focus-visible .ring { stroke: #fff; fill: #ffffff26; }
+  .peek .ring { animation: pk .7s 2 alternate; } @keyframes pk { to { stroke: #fff; fill: #ffffff33; } }
+  .busy .hot { pointer-events: none; } .busy .ring { visibility: hidden; }
+  .smoke { transition: opacity .8s; }
+  .puff { transform-box: fill-box; transform-origin: 50% 50%; animation: dr 2.6s ease-in-out infinite alternate; }
+  .puff:nth-child(2n) { animation-duration: 3.4s; animation-direction: alternate-reverse; }
+  @keyframes dr { to { transform: translate(-22px, -16px) scale(1.22); } }
+  /* Chỉ phần tử có hoạt cảnh mới dùng transform-box, nếu không tay sẽ rời khỏi người. */
+  .bo, .ey, .hd, .lg, .al, .arr, .hp, .tear { transform-box: fill-box; }
+  .bo { animation: br 1.5s ease-in-out infinite alternate; animation-delay: var(--d); } @keyframes br { to { transform: translateY(-3px); } }
+  .ey { transform-origin: 50% 50%; animation: bl 4s infinite; animation-delay: var(--d); } @keyframes bl { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(.1); } }
+  .hd { transform-origin: 50% 90%; animation: hd 3.4s ease-in-out infinite alternate; animation-delay: var(--d); } @keyframes hd { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+  .lg { transform-origin: 50% 0; } .al { transform-origin: 100% 0; } .arr { transform-origin: 0 0; }
+  .al { animation: sw 1.9s ease-in-out infinite alternate; animation-delay: var(--d); } @keyframes sw { to { transform: rotate(9deg); } }
+  .arr { animation: sw2 1.9s ease-in-out infinite alternate; animation-delay: var(--d); } @keyframes sw2 { to { transform: rotate(-9deg); } }
+  .walk .lg.a { animation: st .19s ease-in-out infinite alternate; } .walk .lg.b { animation: st .19s ease-in-out infinite alternate-reverse; }
+  @keyframes st { from { transform: rotate(-20deg); } to { transform: rotate(20deg) translateY(-4px); } }
+  .walk .bo { animation: bo .19s infinite alternate; } @keyframes bo { to { transform: translateY(-6px); } }
+  .walk .al { animation: st .19s infinite alternate-reverse; } .walk .arr { animation: st .19s infinite alternate; }
+  .hop .hp { animation: ho .24s ease-out 4 alternate; } @keyframes ho { to { transform: translateY(-26px); } }
+  .cough .bo { transform-origin: 50% 100%; animation: co .16s 12 alternate; } @keyframes co { to { transform: rotate(13deg) translateY(4px); } }
+  .tear { animation: te .8s ease-in infinite; } @keyframes te { to { transform: translateY(12px); opacity: 0; } }
+  .bell { animation: be 1s ease-in-out infinite alternate; } @keyframes be { from { opacity: 0; } to { opacity: .17; } }
+  .ringing { transform-box: fill-box; transform-origin: 50% 50%; animation: ri .09s infinite alternate; } @keyframes ri { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+  .flame { transform-box: fill-box; transform-origin: 50% 100%; animation: fl .28s infinite alternate; } @keyframes fl { to { transform: scale(1.12, 1.28); } }
+  .tel { opacity: 0; } .on .tel { opacity: 1; } .on .wv { animation: bk .3s infinite alternate; }
+  .on .rg { transform-box: fill-box; transform-origin: 50% 50%; animation: ri .07s infinite alternate; } .on .fla { animation: be 1s ease-in-out infinite alternate; }
+  .eq { transform-box: fill-box; transform-origin: 50% 50%; animation: eq .4s infinite alternate; } @keyframes eq { from { transform: scaleY(.2); } }
+  .pulse { transform-box: fill-box; transform-origin: 50% 50%; animation: pu2 1.1s infinite; } @keyframes pu2 { to { transform: scale(1.35); opacity: 0; } }
+  .heat { animation: te 1s infinite reverse; }
+  .jet { stroke-dasharray: 26 12; animation: je .35s linear infinite; } @keyframes je { to { stroke-dashoffset: -38; } }
+  .blink { animation: bk .5s steps(2) infinite; } @keyframes bk { 50% { opacity: .35; } }
+  .conf { position: fixed; top: -20px; width: 10px; height: 16px; pointer-events: none; z-index: 50; animation: cf 3s ease-in forwards; }
+  @keyframes cf { to { transform: translateY(110vh) rotate(900deg); } }
+  .rise > * { animation: up .35s backwards; } @keyframes up { from { opacity: 0; transform: translateY(10px); } }
+</style>
+</head>
+<body class="min-h-screen">
+  <header class="sticky top-0 z-30 bg-bg/95 backdrop-blur border-b border-line/60" id="bar">
+    <div class="max-w-5xl mx-auto h-16 px-2 sm:px-4 flex items-center gap-2">
+      <button type="button" id="quit" class="w-11 h-11 rounded-full grid place-items-center text-ink hover:bg-line/40" aria-label="Thoát về bản đồ"><span class="icon">close</span></button>
+      <h1 id="title" class="flex-1 text-center font-bold text-lg truncate"></h1>
+      <button type="button" data-toggle="sound" class="w-11 h-11 rounded-full grid place-items-center text-muted hover:bg-line/40"><span class="icon"></span></button>
+      <button type="button" data-toggle="motion" class="w-11 h-11 rounded-full grid place-items-center text-muted hover:bg-line/40"><span class="icon"></span></button>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 py-4 pb-10">
+    <p id="status" class="text-muted text-center py-16">Đang tải tình huống...</p>
+
+    <!-- Màn chơi -->
+    <section id="play" hidden>
+      <div id="game" class="rounded-card overflow-hidden border border-line bg-card">
+        <div class="stage" id="stage" role="group" aria-label="Khung cảnh"></div>
+      </div>
+      <p id="swipe" class="md:hidden text-xs text-muted text-center mt-2" hidden>← Vuốt ngang trên hình để xem hết khung cảnh →</p>
+      <div id="side" class="mt-4 space-y-3" aria-live="polite">
+        <div class="rounded-card bg-card border border-line p-4 sm:p-5">
+          <p id="speaker" class="font-bold text-primary mb-1" hidden></p>
+          <p id="text" class="text-lg leading-relaxed"></p>
+          <p id="tip" class="text-sm text-muted mt-2" hidden></p>
+        </div>
+        <div id="acts" class="grid gap-3 md:grid-cols-[repeat(auto-fit,minmax(240px,1fr))]"></div>
+      </div>
+    </section>
+
+    <!-- Kết thúc -->
+    <section id="end" hidden class="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] items-start rise">
+      <div class="space-y-4">
+        <div class="rounded-card bg-card border border-line p-5 sm:p-6">
+          <span id="endLevel" class="inline-block px-3 py-1 rounded-full text-sm font-bold"></span>
+          <h2 id="endTitle" class="text-3xl font-extrabold mt-3"></h2>
+          <p id="endText" class="text-muted mt-2 leading-relaxed"></p>
+          <p id="endGain" class="text-sm font-semibold mt-3"></p>
+          <div id="endBadges" class="flex flex-wrap gap-2 mt-3"></div>
+        </div>
+        <div class="rounded-card bg-card border border-line p-5 sm:p-6">
+          <div class="flex items-center gap-3">
+            <span class="w-11 h-11 rounded-full bg-primary text-on-primary font-bold grid place-items-center" aria-hidden="true">An</span>
+            <div><p class="font-bold leading-tight">An</p><p class="text-xs text-muted">Trợ lý ảo</p></div>
+          </div>
+          <div id="chat" class="mt-4 space-y-3"></div>
+          <div id="reasons" class="mt-4 grid gap-3 sm:grid-cols-2"></div>
+          <button type="button" id="skip" class="mt-3 w-full min-h-[44px] text-muted font-medium hover:text-ink" hidden>Bỏ qua</button>
+          <p id="aiNote" class="text-xs text-muted mt-4" hidden>An là trợ lý ảo, có thể chưa đúng hoàn toàn.</p>
+        </div>
+      </div>
+      <div class="space-y-4">
+        <div class="rounded-card bg-card border border-line p-5 sm:p-6">
+          <h3 class="font-bold text-lg">Con đường em đã đi</h3>
+          <ol id="trail" class="mt-4 space-y-0"></ol>
+        </div>
+        <div class="grid gap-3">
+          <button type="button" id="rewind" class="min-h-[48px] rounded-xl bg-primary text-on-primary font-bold">Quay lại lúc quyết định</button>
+          <button type="button" id="again" class="min-h-[48px] rounded-xl border border-line font-bold hover:bg-line/30">Chơi lại từ đầu</button>
+          <a id="toCollection" class="min-h-[44px] flex items-center justify-center text-primary font-semibold">Xem bộ sưu tập kết thúc</a>
+          <a id="toMap" class="min-h-[44px] flex items-center justify-center text-muted font-medium">Về bản đồ</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+<script type="module">
+import {
+  ROUTES, LEVELS, LEVEL_CHIP, SKILLS, BADGES, settings, bindToggles, requireUser,
+  loadProfile, loadProgress, loadScenarios, saveResult, saveReason, pointsFor, wrongCount,
+} from '/assets/js/app.js';
+import { anReply, anGeneral } from '/assets/js/coach.js';
+
+const $ = (s) => document.querySelector(s);
+let MO = settings.motion;
+
+/* ===================== Dữ liệu và trạng thái ===================== */
+
+const scenarioId = new URLSearchParams(location.search).get('s') || 'smoke_corridor';
+let S = null;          // tình huống từ scenarios.json
+let G = null;          // lượt chơi: node, F (trạng thái), stack, trail, choices, tags, goodTags, end
+let ctx = null;        // { sb, user, profile, progress }
+let firstSession = true;
+
+const isWide = (art) => ['hall', 'stair', 'yard'].includes(art);
+
+// Điều kiện `if` trong JSON: true = có giá trị, false = không có, {gt|lt|eq}.
+function test(cond) {
+  return Object.entries(cond || {}).every(([k, want]) => {
+    const v = G.F[k];
+    if (want === true) return !!v;
+    if (want === false) return !v;
+    if (typeof want === 'object') {
+      if ('gt' in want && !(v > want.gt)) return false;
+      if ('lt' in want && !(v < want.lt)) return false;
+      if ('eq' in want && v !== want.eq) return false;
+      return true;
+    }
+    return v === want;
+  });
+}
+const pick1 = (v) => (typeof v === 'string' || v == null ? v : v.find((x) => !x.if || test(x.if))?.value);
+const fill = (t) => (t || '').replace(/\{(\w+)\}/g, (_, k) => G.F[k] ?? '');
+const apply = (o) => {
+  if (o?.set) Object.assign(G.F, o.set);
+  if (o?.add) for (const [k, v] of Object.entries(o.add)) G.F[k] = (G.F[k] || 0) + v;
+};
+
+/* ===================== Hình vẽ ===================== */
+
+const person = (x, y, s = 1, o = {}) => {
+  const { id = '', shirt = '#fff', pants = '#24406e', scarf = 1, long = 0, cry = 0, bend = 0, hair = '#2a1c18', phone = 0, helmet = 0, tag = '' } = o;
+  return `<g class="actor" data-p="${id}" data-x="${x}" data-y="${y}" data-s="${s}" style="--d:-${(x * 7 % 40) / 10}s"><g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="2" rx="34" ry="7" fill="#0003"/><g class="hp">
+<g class="lg a"><path d="M-17-66h18l-4 62h-11z" fill="${pants}"/><path d="M-16-5h14v8h-18q0-6 4-8z" fill="#2b2b33"/></g><g class="lg b"><path d="M-1-66h18l-3 62H3z" fill="${pants}"/><path d="M2-5h14q4 2 4 8H2z" fill="#2b2b33"/></g>
+<g transform="rotate(${bend} 0 -62)"><g class="bo">${long ? `<path d="M-27-150q0-34 27-34t27 34l4 46h-62z" fill="${hair}"/>` : ''}
+<g class="al"><path d="M-19-108l-13 40 8 3 11-26z" fill="${shirt}" stroke="#0f5c5c33"/><circle cx="-28" cy="-64" r="5.5" fill="#edb98a"/></g>
+<g ${phone ? 'transform="rotate(-105 17 -104)"' : ''}><g class="arr"><path d="M19-108l13 40-8 3-11-26z" fill="${shirt}" stroke="#0f5c5c33"/><circle cx="28" cy="-64" r="5.5" fill="#edb98a"/></g></g>
+<path d="M-20-112q20-9 40 0l4 54h-48z" fill="${shirt}"/><path d="M6-114q9 0 14 2l4 54H10z" fill="#0f5c5c22"/>
+${phone ? '<rect x="46" y="-152" width="24" height="42" rx="5" fill="#1d2329"/><rect x="49" y="-148" width="18" height="33" rx="2" fill="#7fd0ea"/>' : ''}
+${scarf ? '<path d="M-12-114q12 9 24 0l-6 11 5 20-9-9-10 8 4-19z" fill="#d92f25"/>' : ''}
+<g class="hd"><rect x="-6" y="-124" width="12" height="13" fill="#d99e6f"/><circle cx="0" cy="-143" r="24" fill="#f3c497"/>${helmet ? '<path d="M-29-146q0-32 29-32t29 32z" fill="#d92f25"/><rect x="-32" y="-149" width="64" height="7" rx="3" fill="#f7c548"/>' : `<path d="M-25-141q-3-28 25-29 28 1 25 29-6-13-16-15-14 8-34 15z" fill="${hair}"/>`}
+<g class="ey"><circle cx="-8" cy="-141" r="2.8" fill="#222"/><circle cx="9" cy="-141" r="2.8" fill="#222"/></g>
+${cry ? '<path d="M-6-128q6-6 12 0" stroke="#8a3b2a" stroke-width="2.5" fill="none"/><path class="tear" d="M-9-137v9M10-137v9" stroke="#4aa8e0" stroke-width="3.5" stroke-linecap="round"/>' : '<path d="M-5-131q5 4 11 0" stroke="#8a3b2a" stroke-width="2.5" fill="none"/>'}</g></g></g></g>${tag ? `<text y="-180" font-size="16" text-anchor="middle" fill="#12302f" stroke="#fff" stroke-width="5" paint-order="stroke">${tag}</text>` : ''}</g></g>`;
+};
+const puffs = (a, c = '#55575f') => a.map(([x, y, r, o = 0.6]) => `<circle class="puff" cx="${x}" cy="${y}" r="${r}" fill="${c}" opacity="${o}"/>`).join('');
+// Vùng chạm: nhãn lấy từ hotspots của màn trong scenarios.json khi vẽ.
+const H = (id, x, y, w, h, art = '') => `<g class="hot" tabindex="0" role="button" data-o="${id}">${art}<rect class="ring" x="${x}" y="${y}" width="${w}" height="${h}" rx="12"/></g>`;
+const stairs = (x) => `<rect x="${x}" y="130" width="130" height="270" fill="#174848"/>${[0, 1, 2, 3, 4, 5].map((i) => `<path d="M${x} ${250 + i * 25}h${130 - i * 8}v25H${x}z" fill="${i % 2 ? '#c9b68a' : '#dccb9f'}"/>`).join('')}<path d="M${x + 8} 205l112 90" stroke="#f7c548" stroke-width="7"/>`;
+const door = (x, w, l, c = '#0f6f6c') => `<rect x="${x - 6}" y="154" width="${w + 12}" height="246" fill="#fff3c9"/><rect x="${x}" y="160" width="${w}" height="240" fill="${c}"/><path d="M${x + 12} 178h${w - 24}v80h-${w - 24}zM${x + 12} 274h${w - 24}v108h-${w - 24}z" fill="#0003"/><circle cx="${x + w - 14}" cy="288" r="5" fill="#f7c548"/><rect x="${x - 4}" y="116" width="${w + 8}" height="30" rx="5" fill="#fff"/><text x="${x + w / 2}" y="137" font-size="17" text-anchor="middle" fill="#12302f">${l}</text>`;
+const wall = '<rect width="1000" height="560" fill="#f7c548"/><rect y="400" width="1000" height="160" fill="#dea52f"/><path d="M0 396h1000v10H0z" fill="#b97f1c"/>';
+const arm = (x, y, c = '#fff') => `<g transform="translate(${x} ${y})"><path d="M40 60L150 330h130L110 40z" fill="${c}" stroke="#0f5c5c33" stroke-width="3"/><path d="M-4-8q14-12 26 2l28 34q36-14 58 8 16 26-8 46-34 22-60 0-18-16-14-38L-4 12q-8-12 0-20z" fill="#f3c497"/><path d="M50 30q14 8 16 24M66 24q16 8 18 24" stroke="#c98f60" stroke-width="4" fill="none"/></g>`;
+const flames = (k = 1) => [[120, 560, 1.1], [300, 580, 1.5], [500, 590, 1.8], [690, 580, 1.5], [880, 560, 1.2]].map(([x, y, s]) => `<g transform="translate(${x} ${y}) scale(${s * k})"><path class="flame" d="M-80 0q-20-110 30-170 0 50 26 56 0-90 50-130-6 70 34 96 14-20 10-46 44 80 20 194z" fill="#f2552c"/><path class="flame" d="M-44 0q-10-70 24-106 4 34 22 36 6-40 26-60 6 60 22 130z" fill="#ffc23d"/></g>`).join('');
+const phoneBox = (c) => `<rect width="1000" height="560" fill="#0f5c5c"/><path d="M0 0h1000v240H0z" fill="#17706c"/><path d="M250 560q-20-150 70-240l60 40v200zM750 560q20-120-40-200l-50 30v170z" fill="#f3c497"/><rect x="318" y="10" width="364" height="620" rx="40" fill="#161b20"/><rect x="334" y="28" width="332" height="600" rx="26" fill="#e9f6f7"/><rect x="450" y="36" width="100" height="16" rx="8" fill="#161b20"/>${c}`;
+const flat = (h) => h.replace(/class="hot"|tabindex="0"|role="button"|data-o="[^"]*"/g, '');
+
+const SC = {
+  hall: () => `<rect width="1000" height="560" fill="#f7c548"/><rect width="1000" height="62" fill="#fff0bd"/><path d="M0 62h1000v10H0z" fill="#d99f2b"/><rect y="310" width="1000" height="90" fill="#dea52f"/><path d="M0 400h1000v160H0z" fill="#d8876a"/><path d="M0 400h1000v14H0z" fill="#a95a44"/>${[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => `<path d="M${500 + (i - 4) * 110} 414L${500 + (i - 4) * 260} 560" stroke="#b96b52" stroke-width="3"/>`).join('')}<path d="M0 470h1000" stroke="#b96b52" stroke-width="3"/>${[180, 500, 820].map((x) => `<rect x="${x - 60}" y="18" width="120" height="16" rx="8" fill="#fff"/>`).join('')}
+${H('exit', 14, 76, 142, 330, stairs(20) + '<rect x="28" y="82" width="114" height="38" rx="6" fill="#0c8a55"/><text x="85" y="108" font-size="21" text-anchor="middle" fill="#fff">LỐI RA</text>')}
+<rect x="176" y="154" width="112" height="246" fill="#fff3c9"/><rect x="182" y="160" width="100" height="240" fill="#2b6d6a"/><rect x="190" y="116" width="84" height="30" rx="5" fill="#fff"/><text x="232" y="137" font-size="17" text-anchor="middle" fill="#12302f">Lớp 8A</text>
+${H('teacher', 182, 208, 100, 216, person(232, 412, 1.05, { id: 'co', shirt: '#e86f8b', pants: '#4a2d52', scarf: 0, long: 1 }))}
+${H('alarm', 304, 196, 72, 104, '<g' + (G.F.alarm ? ' class="ringing"' : '') + '><rect x="312" y="206" width="56" height="62" rx="8" fill="#d92f25"/><rect x="312" y="256" width="56" height="12" rx="6" fill="#9c1d16"/><circle cx="340" cy="234" r="15" fill="#fff"/><circle cx="340" cy="234" r="8" fill="#d92f25"/><text x="340" y="289" font-size="15" text-anchor="middle" fill="#7a150f">Báo cháy</text></g>')}
+${H('wc', 392, 110, 106, 294, door(400, 90, 'Vệ sinh', '#5b8fa8'))}
+${H('lift', 518, 110, 134, 294, '<rect x="524" y="154" width="122" height="246" fill="#8b949c"/><rect x="534" y="166" width="102" height="234" fill="#3b464c"/><rect id="l1" x="534" y="166" width="50" height="234" fill="#c9d1d6"/><rect id="l2" x="586" y="166" width="50" height="234" fill="#b5bfc6"/><rect x="528" y="116" width="114" height="30" rx="5" fill="#fff"/><text x="585" y="137" font-size="17" text-anchor="middle" fill="#12302f">Thang máy</text>')}
+${H('store', 670, 110, 132, 294, door(680, 112, 'Kho thiết bị', '#8a4b2d') + '<g>' + puffs([[700, 398, 24, 0.75], [740, 392, 30, 0.7], [778, 396, 24, 0.75], [720, 170, 26, 0.6], [765, 160, 32, 0.6]]) + '</g>')}
+${H('stair2', 826, 76, 164, 330, stairs(842) + '<rect x="850" y="82" width="114" height="38" rx="6" fill="#0c8a55"/><text x="907" y="108" font-size="21" text-anchor="middle" fill="#fff">LỐI RA</text><g>' + puffs([[870, 200, 50, 0.7], [930, 250, 62, 0.75], [880, 320, 52, 0.7], [950, 160, 44, 0.65]]) + '</g>')}
+<g class="smoke" pointer-events="none" style="opacity:var(--s)">${puffs([[820, 90, 70], [720, 70, 60], [960, 110, 90], [610, 80, 54, 0.5], [500, 64, 46, 0.42], [900, 210, 60, 0.4], [390, 60, 40, 0.32]])}</g>
+${H('friends', 392, 318, 186, 232, person(440, 540, 1.15, { id: 'f1', long: 1 }) + person(526, 544, 1.18, { id: 'f2' }))}
+${G.F.alarm ? person(320, 440, 0.92, { id: 'c1', long: 1, hair: '#40261c' }) + person(374, 446, 0.92, { id: 'c2' }) : ''}
+${H('phone', 592, 366, 146, 190, person(642, 548, 1.18, { id: 'me', phone: 1, tag: 'Em' }))}${G.F.alarm ? '<rect class="bell" width="1000" height="560" fill="#d92f25" pointer-events="none"/>' : ''}`,
+  stair: () => `<rect width="1000" height="560" fill="#f7c548"/><rect x="600" y="60" width="250" height="170" fill="#fff3c9"/><rect x="612" y="72" width="226" height="146" fill="#8fd3ea"/><path d="M612 190q60-50 110-14t116-20v62H612z" fill="#3f9a5b"/><path d="M725 72v146M612 145h226" stroke="#fff3c9" stroke-width="8"/>
+<path d="M0 250h200${[0, 1, 2, 3, 4, 5, 6, 7].map(() => 'v32h72').join('')}V560H0z" fill="#d8876a"/><path d="M0 250h200${[0, 1, 2, 3, 4, 5, 6, 7].map(() => 'v32h72').join('')}" fill="none" stroke="#8f4a37" stroke-width="7"/><rect x="0" y="506" width="1000" height="54" fill="#a95a44"/>
+${H('bag', 22, 160, 110, 96, '<path d="M58 180q18-24 36 0" fill="none" stroke="#7a2415" stroke-width="7"/><rect x="38" y="178" width="78" height="72" rx="16" fill="#e2572c"/><rect x="50" y="210" width="54" height="32" rx="7" fill="#b63f1b"/>')}
+<g class="smoke" pointer-events="none" style="opacity:var(--s)">${puffs([[30, 50, 80], [130, 40, 74], [230, 60, 60, 0.5], [60, 130, 56, 0.45], [330, 40, 50, 0.4]])}</g>
+<path d="M170 170l590 262h230" fill="none" stroke="#0f5c5c" stroke-width="12" pointer-events="none"/>${[230, 370, 510, 650].map((x) => `<path d="M${x} ${170 + (x - 170) * 0.444}v92" stroke="#0f5c5c" stroke-width="6" pointer-events="none"/>`).join('')}
+${G.F.solo ? '' : H('kid', 274, 190, 96, 160, G.F.kid ? person(376, 378, 0.82, { id: 'kid', long: 1 }) : person(320, 346, 0.82, { id: 'kid', cry: 1, long: 1 }))}
+${H('me', 382, 208, 108, 206, person(436, 410, 1.1, { id: 'me', tag: 'Em', bend: G.F.low ? 16 : 0 }))}
+${G.F.solo ? '' : H('crowd', 560, 280, 250, 240, person(612, 478, 1.05, { id: 'q1' }) + person(694, 508, 1.05, { id: 'q2', long: 1 }) + person(766, 508, 1.05, { id: 'q3', hair: '#40261c' }))}
+${H('down', 828, 250, 152, 150, '<rect x="838" y="262" width="130" height="38" rx="6" fill="#0c8a55"/><text x="903" y="288" font-size="21" text-anchor="middle" fill="#fff">TẦNG 1</text><path d="M890 316h26v34h18l-31 38-31-38h18z" fill="#0c8a55"/>')}`,
+  yard: () => `<rect width="1000" height="560" fill="#9fdcf0"/><circle cx="880" cy="80" r="40" fill="#fff3b8"/><path d="M400 300q120-110 260-50t340-40v130H400z" fill="#57ad72"/><rect y="320" width="1000" height="240" fill="#e6c98d"/><path d="M0 330h1000v12H0z" fill="#b99657"/>
+<rect x="0" y="60" width="430" height="300" fill="#f7c548"/><path d="M-10 62l30-44h400l30 44z" fill="#b8442e"/><path d="M0 160h430v10H0zM0 258h430v10H0z" fill="#fff3c9"/>${[82, 180].map((y) => [24, 124, 224, 324].map((x) => `<rect x="${x}" y="${y}" width="66" height="60" fill="#0f6f6c"/><path d="M${x + 33} ${y}v60" stroke="#fff3c9" stroke-width="4"/>`).join('')).join('')}<rect x="324" y="82" width="66" height="60" fill="#3a1f1a"/><path class="flame" d="M332 142q4-30 18-36 0 14 10 8 8 10 20 28z" fill="#ff7a2f"/>
+<g class="smoke" pointer-events="none" style="opacity:var(--s)">${puffs([[360, 80, 34, 0.75], [390, 40, 46, 0.65], [440, 10, 56, 0.5], [330, 50, 34, 0.5]])}</g>
+${H('door', 146, 268, 120, 96, '<rect x="152" y="274" width="108" height="86" fill="#3b2a26"/><path d="M152 274h22v86h-22zM238 274h22v86h-22z" fill="#0f6f6c"/><g>' + puffs([[206, 300, 26, 0.6], [196, 335, 22, 0.5]]) + '</g>')}
+${H('under', 300, 282, 132, 96, '<rect x="306" y="352" width="118" height="16" fill="#a9854a"/><path d="M318 360l9-18 8 18zM350 362l14-14 5 16zM390 360l8-20 10 21z" fill="#dff4fa" stroke="#7fb4c4" stroke-width="2"/>')}
+${H('gate', 846, 212, 148, 170, '<rect x="852" y="236" width="20" height="140" fill="#b8442e"/><rect x="968" y="236" width="20" height="140" fill="#b8442e"/><rect x="846" y="216" width="148" height="30" rx="4" fill="#0f5c5c"/><text x="920" y="238" font-size="17" text-anchor="middle" fill="#fff">CỔNG TRƯỜNG</text><path d="M876 270v106M892 270v106M908 270v106M932 270v106M948 270v106M964 270v106M872 290h96" stroke="#0f5c5c" stroke-width="5"/>')}
+<g id="mid"></g>${H('point', 576, 206, 250, 264, '<rect x="694" y="250" width="9" height="120" fill="#666"/><rect x="622" y="212" width="154" height="54" rx="8" fill="#0c8a55"/><text x="699" y="246" font-size="20" text-anchor="middle" fill="#fff">ĐIỂM TẬP KẾT</text>' + person(622, 456, 0.95, { id: 'p1' }) + person(700, 460, 0.95, { id: 'p2', long: 1 }) + person(778, 456, 0.95, { id: 'p3', hair: '#40261c' }))}
+${H('teacher', 448, 284, 108, 246, person(502, 522, 1.2, { id: 'co', shirt: '#e86f8b', pants: '#4a2d52', scarf: 0, long: 1 }) + '<rect x="518" y="426" width="34" height="44" rx="4" fill="#fff" stroke="#8a5a2b" stroke-width="5"/>')}
+<g pointer-events="none">${G.F.calling || G.F.gather ? person(848, 474, 1, { id: 'me', tag: 'Em', phone: G.F.calling }) : person(250, 540, 1.15, { id: 'me', tag: 'Em' })}</g>`,
+  bell: () => `${wall}<g class="tel"><path class="wv" d="M392 60q-46 70 0 140M352 34q-70 96 0 192M608 60q46 70 0 140M648 34q70 96 0 192" fill="none" stroke="#d92f25" stroke-width="12" stroke-linecap="round"/></g><g class="rg"><circle cx="500" cy="130" r="86" fill="#9c1d16"/><circle cx="500" cy="124" r="82" fill="#d92f25"/><circle cx="500" cy="124" r="52" fill="#ef5a4e"/><circle cx="500" cy="124" r="16" fill="#fff"/></g>
+<rect x="394" y="252" width="212" height="250" rx="22" fill="#9c1d16"/><rect x="394" y="244" width="212" height="248" rx="22" fill="#d92f25"/><text x="500" y="288" font-size="28" text-anchor="middle" fill="#fff">BÁO CHÁY</text><circle cx="500" cy="378" r="68" fill="#fff"/><circle id="knob" cx="500" cy="378" r="46" fill="#b9221a"/><text x="500" y="476" font-size="19" text-anchor="middle" fill="#fff">Nhấn khi có cháy</text>
+${person(280, 640, 1.9, { id: 'a1', long: 1 })}${person(722, 640, 1.9, { id: 'a2' })}<rect class="fla" width="1000" height="560" fill="#d92f25" opacity="0" pointer-events="none"/>`,
+  co: () => `${wall}<rect x="120" y="0" width="230" height="400" fill="#0f6f6c"/><rect x="146" y="40" width="178" height="150" fill="#8fd3ea"/><g class="smoke" style="opacity:var(--s)">${puffs([[860, 60, 120], [960, 180, 110], [720, 30, 90]])}</g>${person(500, 850, 3.7, { id: 'co', shirt: '#e86f8b', pants: '#4a2d52', scarf: 0, long: 1 })}`,
+  bans: () => `${wall}<g class="smoke" style="opacity:var(--s)">${puffs([[860, 60, 120], [960, 180, 110], [720, 30, 90]])}</g>${person(350, 800, 3.1, { id: 'f1', long: 1 })}${person(660, 820, 3.2, { id: 'f2' })}`,
+  be: () => `<rect width="1000" height="560" fill="#f7c548"/><path d="M0 380h340v90h330v90H0z" fill="#d8876a"/><path d="M0 380h340v90h330v90" fill="none" stroke="#8f4a37" stroke-width="8"/><g class="smoke" style="opacity:var(--s)">${puffs([[80, 50, 120], [230, 30, 100], [380, 10, 80]])}</g>${person(500, 720, 3, { id: 'kid', long: 1, cry: 1 })}`,
+  cua: () => `${wall}<rect x="280" y="-20" width="440" height="540" fill="#fff3c9"/><rect x="304" y="0" width="392" height="520" fill="#8a4b2d"/><path d="M340 40h320v170H340zM340 250h320v230H340z" fill="#6d3820"/><rect x="380" y="60" width="240" height="56" rx="8" fill="#fff"/><text x="500" y="98" font-size="30" text-anchor="middle" fill="#12302f">Kho thiết bị</text>${puffs([[330, 520, 50, 0.8], [420, 530, 60, 0.8], [520, 520, 56, 0.8], [620, 530, 62, 0.8], [700, 515, 46, 0.75], [700, 60, 46, 0.6], [300, 40, 44, 0.6]])}${H('handle', 590, 220, 130, 150, '<rect x="640" y="250" width="26" height="90" rx="10" fill="#c9a24a"/><rect x="600" y="284" width="66" height="20" rx="10" fill="#ff8a4a"/><path class="heat" d="M610 270q-8-12 0-24M632 270q-8-12 0-24" stroke="#ff5a2a" stroke-width="5" fill="none"/>')}${H('away', 160, 170, 116, 250, '<path d="M262 295h-60v-34l-34 48 34 48v-34h60z" fill="#0c8a55"/>')}`,
+  lua: () => `<rect width="1000" height="560" fill="#3a120c"/><rect x="260" y="0" width="480" height="560" fill="#ff9a3d"/><rect x="310" y="30" width="380" height="530" fill="#ffd257"/>${flames()}${puffs([[120, 60, 120, 0.8], [320, 30, 110, 0.7], [560, 20, 120, 0.75], [800, 50, 130, 0.8], [930, 180, 100, 0.7]], '#2a2527')}`,
+  dt: () => phoneBox(`<text x="500" y="100" font-size="36" text-anchor="middle" fill="#12302f">09:42</text>${H('cam', 352, 140, 140, 170, '<rect x="367" y="150" width="110" height="110" rx="26" fill="#d92f25"/><rect x="385" y="184" width="52" height="42" rx="8" fill="#fff"/><path d="M441 198l20-12v38l-20-12z" fill="#fff"/><text x="422" y="292" font-size="21" text-anchor="middle" fill="#12302f">Quay video</text>')}${H('dial', 508, 140, 140, 170, '<rect x="523" y="150" width="110" height="110" rx="26" fill="#0c8a55"/><path d="M553 172l16 6 4 20-10 8q6 14 20 20l8-10 20 4 5 17q0 10-20 13-46-6-56-58 1-18 13-20z" fill="#fff"/><text x="578" y="292" font-size="21" text-anchor="middle" fill="#12302f">Gọi điện</text>')}${H('pocket', 370, 350, 260, 70, '<rect x="380" y="358" width="240" height="54" rx="27" fill="#12302f"/><text x="500" y="393" font-size="22" text-anchor="middle" fill="#fff">Cất điện thoại</text>')}`),
+  quay: () => `<rect width="1000" height="560" fill="#12181c"/><svg x="60" y="30" width="880" height="493" viewBox="0 0 1000 560" pointer-events="none">${flat(SC.hall())}</svg><rect x="60" y="30" width="880" height="493" rx="10" fill="none" stroke="#000" stroke-width="12"/><circle class="blink" cx="190" cy="80" r="13" fill="#ff3b30"/><text x="212" y="89" font-size="28" fill="#fff" stroke="#000" stroke-width="5" paint-order="stroke" id="rec">00:00</text>`,
+  so: () => phoneBox(`<text x="500" y="92" font-size="27" text-anchor="middle" fill="#12302f">Gọi số nào?</text>${[[111, 'Trẻ em', 352, 112, '#7a5bb5'], [113, 'Công an', 508, 112, '#2a7fb8'], [114, 'Cứu hỏa', 352, 276, '#d92f25'], [115, 'Cấp cứu', 508, 276, '#0c8a55']].map(([n, l, x, y, c]) => H('n' + n, x, y, 140, 154, `<rect x="${x + 4}" y="${y + 4}" width="132" height="146" rx="24" fill="${c}"/><text x="${x + 70}" y="${y + 80}" font-size="48" text-anchor="middle" fill="#fff">${n}</text><text x="${x + 70}" y="${y + 118}" font-size="21" text-anchor="middle" fill="#fff">${l}</text>`)).join('')}`),
+  nghe: () => phoneBox(`<circle class="pulse" cx="500" cy="230" r="110" fill="#d92f2533"/><circle cx="500" cy="230" r="92" fill="#d92f25"/><svg x="408" y="138" width="184" height="184" viewBox="-46 -190 92 92"><circle cx="0" cy="-144" r="46" fill="#ffd9a8"/>${person(0, 0, 1, { id: 'op', shirt: '#d9822b', scarf: 0, helmet: 1 })}</svg><text x="500" y="96" font-size="34" text-anchor="middle" fill="#12302f">114</text><text x="500" y="380" font-size="22" text-anchor="middle" fill="#12302f">Đang trong cuộc gọi</text>${[0, 1, 2, 3, 4, 5, 6].map((i) => `<rect class="eq" style="animation-delay:-${i * 0.17}s" x="${422 + i * 24}" y="400" width="12" height="54" rx="6" fill="#0c8a55"/>`).join('')}`),
+  tm: () => `<rect width="1000" height="560" fill="#7d878e"/><path d="M0 0h1000l-160 60H160z" fill="#dfe5e8"/><path d="M0 560h1000l-160-70H160z" fill="#4e575d"/><path d="M160 60h680v430H160z" fill="#a7b1b7"/><rect id="l1" x="270" y="90" width="190" height="400" fill="#cdd5d9"/><rect id="l2" x="462" y="90" width="190" height="400" fill="#bcc6cb"/><path d="M461 90v400" stroke="#59646b" stroke-width="5"/><rect x="400" y="20" width="122" height="60" rx="8" fill="#12181c"/><text id="fl" x="461" y="64" font-size="42" text-anchor="middle" fill="#ff6a4d">3</text>
+${H('ldoor', 280, 110, 360, 370)}<rect x="690" y="130" width="120" height="300" rx="12" fill="#e6ebee"/>${[4, 3, 2, 1].map((n, i) => `<circle cx="750" cy="${168 + i * 50}" r="20" fill="#fff" stroke="#59646b" stroke-width="4"/><text x="750" y="${176 + i * 50}" font-size="22" text-anchor="middle" fill="#12302f">${n}</text>`).join('')}${H('bellbtn', 700, 352, 100, 74, '<circle cx="750" cy="388" r="28" fill="#f7c548" stroke="#8a5300" stroke-width="4"/><path d="M738 396q3-3 3-14 1-10 9-10t9 10q0 11 3 14zM746 400h8" fill="#12302f" stroke="#12302f" stroke-width="3"/>')}<rect id="dark" width="1000" height="560" fill="#05090b" opacity="0" pointer-events="none"/>`,
+  vs: () => `<rect width="1000" height="560" fill="#b9dfe6"/>${[...Array(12)].map((_, i) => `<path d="M${i * 90} 0v440M0 ${i * 44}h1000" stroke="#94c6d0" stroke-width="3"/>`).join('')}<rect y="440" width="1000" height="120" fill="#6f98a5"/>
+${H('win', 392, 50, 216, 216, '<rect x="400" y="58" width="200" height="200" fill="#fff"/><rect x="412" y="70" width="176" height="176" fill="#8fd3ea"/><path d="M412 200q50-40 90-10t86-16v72H412z" fill="#57ad72"/><path d="M500 70v176M412 158h176" stroke="#fff" stroke-width="8"/>')}
+${H('sink', 160, 190, 210, 230, '<rect x="196" y="190" width="130" height="90" rx="8" fill="#e8f6fa" stroke="#fff" stroke-width="7"/><path d="M180 320h166q0 60-50 66h-66q-50-6-50-66z" fill="#fff"/><path d="M256 320v-26h28v12" stroke="#7d878e" stroke-width="10" fill="none"/>' + (G.F.cloth ? '' : '<path d="M330 296h34v86q-18 10-34 0z" fill="#e2572c"/>') + '<rect x="244" y="386" width="36" height="60" fill="#dcebef"/>')}
+${H('wdoor', 640, 70, 200, 420, '<rect x="652" y="80" width="176" height="400" fill="#5b8fa8"/><path d="M676 110h128v140H676zM676 280h128v160H676z" fill="#0002"/><circle cx="676" cy="272" r="9" fill="#f7c548"/>' + (G.F.cloth ? '<path d="M644 470q46-18 98 0t98-2v22H644z" fill="#e2572c"/>' : puffs([[660, 478, 34, 0.75], [720, 486, 44, 0.75], [790, 480, 40, 0.75], [620, 450, 36, 0.55], [700, 430, 44, 0.5]])))}
+<g class="smoke" pointer-events="none" style="opacity:${G.F.cloth ? 0.2 : 0.75}">${puffs([[760, 40, 80], [880, 80, 80], [640, 20, 60]])}</g>${person(500, 650, 1.7, { id: 'me', tag: 'Em' })}`,
+  mu: () => `<rect width="1000" height="560" fill="#2b3236"/>${[0, 1, 2, 3, 4, 5].map((i) => `<path d="M${330 - i * 46} ${230 + i * 62}h${340 + i * 92}v30H${330 - i * 46}z" fill="#59635f"/>`).join('')}${puffs([[500, 120, 170, 0.9], [720, 220, 170, 0.85], [340, 160, 130, 0.7], [640, 420, 160, 0.75], [880, 380, 150, 0.85], [900, 90, 140, 0.9], [480, 330, 120, 0.6]], '#454b50')}${H('turn', 150, 130, 200, 330, '<path d="M170 150h150v290H170z" fill="#f7c548"/><rect x="186" y="170" width="118" height="42" rx="6" fill="#0c8a55"/><text x="245" y="199" font-size="22" text-anchor="middle" fill="#fff">LỐI RA</text><path d="M290 310h-60v-26l-38 44 38 44v-26h60z" fill="#12302f"/>')}${H('fwd', 470, 150, 330, 330, '<text x="635" y="330" font-size="60" text-anchor="middle" fill="#ffffff55">?</text>')}`,
+  sanh: () => `<rect width="1000" height="560" fill="#1f2427"/><path d="M400 80h200v300H400z" fill="#ff8a3d55"/><path d="M0 560L400 380h200l400 180z" fill="#3b3230"/><g class="smoke">${puffs([[200, 120, 170, 0.85], [480, 90, 150, 0.8], [760, 140, 180, 0.85], [320, 330, 140, 0.6], [700, 360, 150, 0.65], [900, 320, 130, 0.8], [80, 340, 130, 0.8]], '#4a4f54')}</g>${person(500, 600, 1.7, { id: 'me', tag: 'Em' })}`,
+  pho: () => `<rect width="1000" height="560" fill="#9fdcf0"/><rect x="0" y="150" width="1000" height="230" fill="#f7c548"/><path d="M0 144h1000v14H0z" fill="#b8442e"/><rect x="190" y="110" width="250" height="270" fill="#0f5c5c"/><path d="M215 170v210M250 170v210M285 170v210M340 170v210M375 170v210M410 170v210" stroke="#f7c548" stroke-width="8"/><rect x="180" y="80" width="270" height="52" rx="6" fill="#b8442e"/><text x="315" y="115" font-size="26" text-anchor="middle" fill="#fff">CỔNG TRƯỜNG</text><rect y="380" width="1000" height="80" fill="#cdbf9b"/><rect y="460" width="1000" height="100" fill="#33484d"/><path d="M0 512h1000" stroke="#fff" stroke-width="7" stroke-dasharray="60 44"/><g class="smoke">${puffs([[90, 40, 60, 0.6], [160, 10, 70, 0.5], [40, 90, 50, 0.6]])}</g>${person(320, 440, 1.3, { id: 'me', tag: 'Em' })}`,
+};
+
+/* ===================== Âm thanh (Web Audio) ===================== */
+
+let AC = null, lp = 0;
+const tone = (f, t, d, v = 0.05, type = 'sine', to) => {
+  if (!settings.sound) return;
+  try {
+    AC ??= new AudioContext(); AC.resume();
+    const o = AC.createOscillator(), g = AC.createGain(), n = AC.currentTime + t;
+    o.type = type; o.frequency.setValueAtTime(f, n); if (to) o.frequency.linearRampToValueAtTime(to, n + d);
+    g.gain.setValueAtTime(v, n); g.gain.exponentialRampToValueAtTime(0.0001, n + d);
+    o.connect(g).connect(AC.destination); o.start(n); o.stop(n + d);
+  } catch { /* trình duyệt không hỗ trợ âm thanh */ }
+};
+const sfx = {
+  bell() { for (let i = 0; i < 14; i++) tone(i % 2 ? 1040 : 880, i * 0.1, 0.12, 0.04, 'square'); },
+  step(n) { for (let i = 0; i < n; i++) tone(150, i * 0.19, 0.06, 0.07, 'triangle', 70); },
+  cough() { for (const t of [0, 0.25, 0.6]) tone(210, t, 0.16, 0.09, 'sawtooth', 90); },
+  boom() { tone(120, 0, 0.5, 0.16, 'triangle', 38); },
+  good() { [523, 659, 784].forEach((f, i) => tone(f, i * 0.1, 0.25, 0.06)); },
+  bad() { tone(300, 0, 0.4, 0.06, 'triangle', 140); },
+  tap() { tone(620, 0, 0.07, 0.04); },
+  phone() { for (let i = 0; i < 4; i++) tone(440, i * 0.3, 0.2, 0.05); },
+  siren() { for (let i = 0; i < 4; i++) { tone(560, i * 0.7, 0.36, 0.05, 'triangle', 860); tone(860, i * 0.7 + 0.35, 0.36, 0.05, 'triangle', 560); } },
+  win() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i * 0.13, 0.3, 0.06)); },
+};
+const loop = (f, ms) => { clearInterval(lp); f(); lp = setInterval(f, ms); };
+
+/* ===================== Hoạt cảnh ===================== */
+// Mỗi hoạt cảnh giữ mã lượt T; người chơi rời màn (T đổi) thì hoạt cảnh cũ dừng.
+// Tắt chuyển động: wait() trả về ngay, các hàm vẽ chuyển động bỏ qua, câu chuyện vẫn đi tiếp.
+
+let T = 0, busy = false;
+const stale = (t) => t !== T;
+const wait = (ms) => new Promise((r) => setTimeout(r, MO ? ms : 0));
+const el = (id) => $(`#stage [data-p="${id}"]`);
+const svg = () => $('#stage svg');
+const NS = 'http://www.w3.org/2000/svg';
+const add = (html, to = svg()) => { if (!to) return null; const g = document.createElementNS(NS, 'g'); g.setAttribute('pointer-events', 'none'); g.innerHTML = html; to.append(g); return g; };
+const pan = (x) => { const b = $('#stage'); b.scrollTo({ left: (x / 1000) * b.scrollWidth - b.clientWidth / 2, behavior: MO ? 'smooth' : 'auto' }); };
+async function go(id, x, y, ms = 800, o = {}) {
+  const e = el(id); if (!e || !MO) return;
+  const t = [x - e.dataset.x, y - e.dataset.y], f = e._t || [0, 0]; e._t = t;
+  if (id === 'me') { pan(x); sfx.step((ms / 190) | 0); }
+  e.classList.add('walk');
+  const a = e.animate([{ transform: `translate(${f[0]}px,${f[1]}px)`, opacity: 1 }, { opacity: 1, offset: 0.8 }, { transform: `translate(${t[0]}px,${t[1]}px)`, opacity: o.out ? 0 : 1 }], { duration: ms, fill: 'forwards', easing: 'ease-in-out' });
+  await a.finished.catch(() => {}); e.classList.remove('walk');
+}
+const cls = (id, c, ms = 1000) => { const e = el(id); if (e && MO) { e.classList.add(c); setTimeout(() => e.classList.remove(c), ms); } };
+const hop = (...a) => a.forEach((i) => cls(i, 'hop'));
+const cough = (...a) => { sfx.cough(); a.forEach((i) => cls(i, 'cough', 1900)); };
+// Bong bóng thoại luôn nằm trên lớp khói.
+function say(x, y, t, ms = 1300) {
+  if (!MO || !svg()) return;
+  const w = t.length * 11 + 34; x = Math.max(w / 2 + 8, Math.min(992 - w / 2, x));
+  const g = add(`<rect x="${x - w / 2}" y="${y - 44}" width="${w}" height="42" rx="14" fill="#fff" stroke="#12302f" stroke-width="3"/><path d="M${x - 9} ${y - 4}l9 15 9-15z" fill="#fff" stroke="#12302f" stroke-width="3"/><rect x="${x - 13}" y="${y - 9}" width="26" height="5" fill="#fff"/><text x="${x}" y="${y - 16}" font-size="20" text-anchor="middle" fill="#12302f"></text>`);
+  g.querySelector('text').textContent = t;
+  g.classList.add('say'); g.style.cssText = 'transform-box:fill-box;transform-origin:50% 100%';
+  g.animate([{ transform: 'scale(0)' }, { transform: 'scale(1.12)', offset: 0.7 }, { transform: 'none' }], { duration: 260 });
+  setTimeout(() => g.remove(), ms);
+}
+const at = (id, t, ms) => { const e = el(id); if (!e) return; const p = e._t || [0, 0]; say(+e.dataset.x + p[0], +e.dataset.y + p[1] - 178 * e.dataset.s, t, ms); };
+function burst(x, y, n = 9, c = ['#3f4148', '#55575f', '#6d7078'], R = 230) {
+  if (!MO || !svg()) return; sfx.boom();
+  for (let i = 0; i < n; i++) {
+    const g = add(`<circle cx="${x}" cy="${y}" r="${34 + (i % 4) * 12}" fill="${c[i % c.length]}"/>`);
+    g.style.cssText = 'transform-box:fill-box;transform-origin:50% 50%';
+    const a = (i / n) * 6.28;
+    g.animate([{ transform: 'scale(.1)', opacity: 0.95 }, { transform: `translate(${Math.cos(a) * R}px,${Math.sin(a) * R * 0.55 - 60}px) scale(2.3)`, opacity: 0.4 }], { duration: 1500 + i * 60, easing: 'cubic-bezier(.1,.7,.3,1)', fill: 'forwards' });
+  }
+  document.querySelectorAll('#stage .say').forEach((e) => svg().append(e));
+}
+const shake = () => MO && svg()?.animate([0, -9, 8, -6, 5, 0].map((x) => ({ transform: `translate(${x}px,${-x / 2}px)` })), { duration: 420 });
+const glide = (q, x, y, ms, e = 'ease-in-out') => { const n = typeof q === 'string' ? $(q) : q; return n && MO ? n.animate([{}, { transform: `translate(${x}px,${y}px)` }], { duration: ms, fill: 'forwards', easing: e }).finished.catch(() => {}) : 0; };
+const ring = () => { sfx.bell(); $('#stage [data-o=alarm] g')?.classList.add('ringing'); if (MO) add('<rect class="bell" width="1000" height="560" fill="#d92f25"/>'); };
+const evac = async () => { const l = ['co', 'c1', 'c2', 'f1', 'f2', 'me']; await Promise.all(l.map(async (i, k) => { await wait(k * 260); await go(i, 85, 425, 1300, { out: 1 }); })); };
+const hurt = async (...a) => { cough(...a); at(a[0], 'Khụ khụ!'); await wait(1200); };
+const lifeguard = (x, y, s) => person(x, y, s, { id: 'lh', shirt: '#d9822b', pants: '#6b4a1d', scarf: 0, helmet: 1 });
+
+// Hoạt cảnh được gọi bằng tên từ trường "film" trong scenarios.json.
+const FILMS = {
+  async hall() { if (G.stack.length) return; const e = el('me'); if (!e || !MO) return; e._t = [290, 0]; await go('me', 642, 548, 1100); at('me', 'Mùi gì khét thế nhỉ?', 1800); },
+  async bell() {
+    const c = G.F.told ? '#e86f8b' : G.F.shout ? '#7fb0d8' : '#fff';
+    const h = MO && add(arm(900, 640, c));
+    if (h) { await glide(h, -390, -255, 750); $('#knob')?.setAttribute('r', 38); await wait(180); }
+    svg()?.classList.add('on'); loop(sfx.bell, 1700);
+    if (h) glide(h, 0, 60, 700)?.then?.(() => h.remove());
+    for (const [x, y] of [[250, 70], [750, 60], [245, 200]]) { say(x, y, 'RENG!!!', 1500); await wait(330); }
+    hop('a1', 'a2'); at('a1', 'Cháy! Ra ngoài thôi!', 1900); await wait(1500);
+  },
+  async co1() { hop('co'); await wait(300); },
+  async imlang() { burst(736, 260, 14); await wait(700); burst(560, 240, 12); at('f1', 'Khói! Khói kìa!', 1500); cough('me', 'f1', 'f2'); await wait(1700); },
+  async lua() { shake(); sfx.boom(); await wait(500); shake(); sfx.boom(); say(500, 150, 'Nóng quá!', 1500); await wait(1700); },
+  async bans() { hop('f1'); await wait(300); },
+  async toma() { at('me', 'Lại xem đi!', 900); await wait(700); await Promise.all([go('me', 770, 470, 800), go('f2', 690, 500, 900), go('f1', 610, 520, 900)]); burst(736, 330, 13); shake(); await hurt('me', 'f1', 'f2'); },
+  async quay() {
+    for (let i = 1; i <= 20; i++) {
+      const r = $('#rec'); if (!r) return; r.textContent = '00:' + String(i).padStart(2, '0');
+      if (i === 6) burst(740, 230, 9); if (i === 12) burst(560, 250, 10); if (i === 17) { burst(400, 300, 12); sfx.cough(); }
+      await wait(130);
+    }
+    say(500, 300, 'Khụ khụ!', 1300); await wait(1200);
+  },
+  async goi1() { sfx.phone(); await wait(1200); burst(250, 200, 9); await wait(500); burst(760, 240, 9); sfx.cough(); say(500, 120, 'Alô? Em còn đó không?', 1700); await wait(1700); },
+  async mot() { const e = el('me'); if (!e || !MO) return; e._t = [-250, -150]; await go('me', 436, 410, 1000); },
+  async motsan() { const e = el('me'); if (e && MO) { e._t = [-44, -168]; await go('me', 250, 540, 900); } burst(350, 80, 10); say(207, 250, 'Cháy! Chạy đi!', 1700); shake(); await wait(1600); },
+  async tm() {
+    tone(180, 0, 1.2, 0.04, 'triangle', 120); await wait(900);
+    const f = $('#fl'); if (f) f.textContent = '2½'; sfx.boom(); shake();
+    if (MO) $('#dark')?.animate([{ opacity: 0 }, { opacity: 0.85 }, { opacity: 0.1 }, { opacity: 0.8 }, { opacity: 0.42 }], { duration: 1100, fill: 'forwards' });
+    await wait(1100); if (MO) add(puffs([[300, 40, 70, 0.7], [460, 20, 80, 0.7], [620, 40, 70, 0.7]])); say(461, 200, 'Kẹt rồi!', 1300); await wait(900);
+  },
+  async tm2() { loop(() => tone(900, 0, 0.3, 0.05), 700); say(750, 340, 'Có ai không ạ?', 1600); await wait(2000); sfx.boom(); shake(); glide('#l1', -120, 0, 900); await glide('#l2', 120, 0, 900); add(lifeguard(461, 540, 1.7)); at('lh', 'Chú đây rồi!', 1500); await wait(1400); },
+  async tm3() { for (let i = 0; i < 3; i++) { shake(); sfx.boom(); await wait(500); } sfx.cough(); glide('#l1', -120, 0, 900); await glide('#l2', 120, 0, 900); add(lifeguard(461, 540, 1.7)); at('lh', 'Bám vào chú!', 1500); await wait(1400); },
+  async vs() { if (!G.F.cloth) cough('me'); else sfx.good(); await wait(700); },
+  async vs2() {
+    await go('me', 640, 610, 500); at('me', 'Cứu với! Tầng 3 ạ!', 1700); hop('me'); await wait(1800); sfx.siren();
+    if (MO) { const l = add('<path d="M470 246V76M530 246V76M470 100h60M470 145h60M470 190h60M470 230h60" stroke="#d92f25" stroke-width="12"/>'); l?.animate([{ opacity: 0, transform: 'translateY(40px)' }, { opacity: 1, transform: 'none' }], { duration: 900 }); }
+    await wait(1500);
+  },
+  async vs3() { const e = el('me'); if (e && MO) e._t = [-190, -110]; burst(500, 250, 14); await wait(400); burst(700, 300, 12); cough('me'); at('me', 'Khụ khụ!', 1500); await wait(1700); },
+  async mu() { sfx.cough(); await wait(700); },
+  async mu2() { burst(600, 250, 14); sfx.cough(); shake(); await wait(900); if (MO) add('<rect width="1000" height="560" fill="#05090b"/>')?.animate([{ opacity: 0 }, { opacity: 0.8 }], { duration: 1400, fill: 'forwards' }); await wait(1600); },
+  async evac() { at('co', 'Bình tĩnh, theo cô!', 1700); sfx.bell(); hop('c1', 'c2'); await wait(600); },
+  async xuong() { at('co', 'Theo cô, đi thành hàng!', 1400); await wait(700); await evac(); },
+  async stair() {
+    if (G.F.kid && !G.F.k1) { G.F.k1 = true; hop('kid'); await wait(400); }
+    else if (!G.F.kid && MO) { const e = el('me'); if (e) { e._t = [-250, -150]; await go('me', 436, 410, 900); } }
+  },
+  async be2() { shake(); cough('kid'); await wait(500); },
+  async cap() { await go('me', 130, 262, 1300); burst(80, 120, 14); shake(); await hurt('me'); },
+  async chen() { await go('me', 576, 462, 450); shake(); sfx.boom(); at('q1', 'Ối! Đừng đẩy!', 1500); ['q1', 'q2', 'q3'].forEach((q, i) => MO && el(q)?.querySelector('.hp').animate([{}, { transform: 'translate(26px,8px) rotate(24deg)' }, {}], { duration: 900, delay: i * 130 })); await wait(1500); },
+  async down() {
+    at('me', 'Cúi thấp nhé!', 1300); await wait(1100);
+    const l = ['q3', 'q2', 'q1', 'me', ...(G.F.kid ? ['kid'] : [])];
+    await Promise.all(l.map(async (i, k) => { await wait(k * 170); const e = el(i); if (e) await go(i, +e.dataset.x + 420, 500, 1500, { out: 1 }); }));
+  },
+  async yard() { const e = el('me'); if (e && MO) { e._t = [-44, -168]; await go('me', 250, 540, 900); } at('me', 'Nam đâu rồi?', 1600); },
+  async tap() { await go('me', 420, 430, 700); await go('me', 848, 474, 1400); hop('p3'); sfx.good(); await wait(300); },
+  async co4() { hop('co'); shake(); await wait(400); },
+  async g1() { sfx.phone(); await wait(1200); },
+  async g4b() { sfx.phone(); await wait(900); },
+  async cuu() {
+    if (!MO) { sfx.win(); return; }
+    at('me', 'Cháy ở kho tầng 3 ạ!', 1600); await wait(1300); sfx.siren(); pan(360);
+    const m = $('#mid');
+    const tr = add('<rect x="1010" y="318" width="150" height="82" rx="8" fill="#d92f25"/><path d="M1012 400v-62l-52 0q-22 8-26 36v26z" fill="#b9221a"/><path d="M1000 346h-36q-12 6-15 24h51z" fill="#cfeef7"/><rect x="1020" y="302" width="150" height="10" fill="#d5dade"/><rect x="1020" y="336" width="130" height="12" fill="#fff"/><text x="1085" y="382" font-size="26" text-anchor="middle" fill="#fff">114</text><rect class="blink" x="966" y="326" width="30" height="12" rx="4" fill="#2aa7ff"/><circle cx="972" cy="402" r="19" fill="#1d2329"/><circle cx="1050" cy="402" r="19" fill="#1d2329"/><circle cx="1118" cy="402" r="19" fill="#1d2329"/>', m);
+    await glide(tr, -650, 0, 1900, 'cubic-bezier(.2,.7,.3,1)');
+    const jet = add('<path class="jet" d="M400 300Q440 60 366 116" fill="none" stroke="#59bdf0" stroke-width="11" stroke-linecap="round"/>', m);
+    add(lifeguard(290, 436, 1.05), m); await wait(500);
+    await go('lh', 206, 366, 900, { out: 1 });
+    const sm = $('#stage .smoke'); if (sm) sm.style.opacity = 0.05;
+    $('#stage .flame')?.animate([{}, { opacity: 0 }], { duration: 900, fill: 'forwards' }); await wait(700); jet?.remove();
+    add(person(206, 372, 0.95, { id: 'nam' }), m);
+    await Promise.all([go('lh', 270, 440, 1000), go('nam', 350, 446, 1100)]);
+    at('nam', 'Cảm ơn chú!', 1700); await wait(900); sfx.win(); hop('co', 'p1', 'p2', 'p3', 'me'); say(700, 250, 'Hoan hô!', 1700); await wait(1900);
+  },
+  async sanh() { at('me', 'Nam ơi! Nam!', 1400); await wait(1400); burst(500, 200, 14); sfx.cough(); cough('me'); await wait(1100); at('me', 'Lối ra đâu rồi?', 1500); shake(); await wait(1500); },
+  async pho() { go('me', 760, 440, 2300); await wait(1300); say(315, 70, 'Minh đâu rồi?!', 1900); await wait(1800); },
+  async kinh() {
+    await go('me', 366, 420, 800);
+    if (MO) { const g = add('<path d="M340 130l22-14 8 30zM378 120l20 10-16 20z" fill="#dff4fa" stroke="#5f9db0" stroke-width="3"/>'); await g?.animate([{}, { transform: 'translateY(225px)' }], { duration: 480, easing: 'ease-in', fill: 'forwards' }).finished; }
+    tone(2100, 0, 0.2, 0.06); tone(2700, 0.06, 0.25, 0.05); shake(); await go('me', 300, 520, 260); at('me', 'Suýt nữa thì...', 1200); await wait(1200);
+  },
+};
+
+/* ===================== Máy chạy kịch bản ===================== */
+// Không chứa gì riêng của tình huống: mọi nội dung lấy từ scenarios.json,
+// hình vẽ và hoạt cảnh gọi bằng tên (SC, FILMS).
+
+function start() {
+  G = { node: S.start, F: structuredClone(S.initialState || {}), stack: [], trail: [], choices: [], tags: [], goodTags: [], end: null, sawBad: false };
+}
+
+const setBusy = (on) => { busy = on; $('#game').classList.toggle('busy', on); };
+const cut = () => { T++; clearInterval(lp); setBusy(false); };
+
+function draw() {
+  const n = S.nodes[G.node];
+  const wide = isWide(n.art);
+  const smoke = Math.min(1, 0.15 + (G.F.smoke || 0) * 0.17);
+  $('#stage').innerHTML = `<svg class="${wide ? '' : 'fit'}" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid slice" style="--s:${smoke}" aria-hidden="false">${SC[n.art]()}</svg>`;
+  $('#swipe').hidden = !wide;
+  // Chỉ giữ vùng chạm mà màn hiện tại cho phép; gắn nhãn từ JSON.
+  for (const e of document.querySelectorAll('#stage .hot')) {
+    const h = n.hotspots?.[e.dataset.o];
+    if (!h || G.end) { e.classList.remove('hot'); e.removeAttribute('tabindex'); e.removeAttribute('role'); delete e.dataset.o; }
+    else e.setAttribute('aria-label', h.label);
+  }
+}
+
+function caption(ready) {
+  const n = S.nodes[G.node];
+  $('#speaker').hidden = !n.speaker;
+  $('#speaker').textContent = n.speaker || '';
+  $('#text').textContent = fill(pick1(n.text));
+  const acts = $('#acts');
+  acts.replaceChildren();
+  $('#tip').hidden = true;
+  if (!ready) return;
+  const btn = (label, primary, onClick) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = primary
+      ? 'min-h-[52px] rounded-xl bg-primary text-on-primary font-bold px-4 py-3'
+      : 'min-h-[52px] rounded-xl bg-card border border-line text-ink font-semibold px-4 py-3 text-left flex items-center justify-between gap-3 hover:border-primary';
+    b.textContent = label;
+    if (!primary) { const i = document.createElement('span'); i.className = 'icon text-muted'; i.textContent = 'chevron_right'; b.append(i); }
+    b.addEventListener('click', onClick);
+    acts.append(b);
+  };
+  // Không hiện đúng/sai: mọi lựa chọn trông như nhau.
+  if (n.options) n.options.forEach((o) => btn(o.label, false, () => choose(o, o.label, null)));
+  else if (n.next) btn(n.next.label, true, () => choose(n.next, n.next.label, null));
+  else if (n.hotspots) { $('#tip').hidden = false; $('#tip').textContent = 'Chạm vào người hoặc đồ vật trong cảnh.'; }
+}
+
+async function show(id, quick = false) {
+  const t = ++T, n = S.nodes[id];
+  clearInterval(lp);
+  G.node = id; G.end = null;
+  setBusy(true);
+  apply(n);
+  draw();
+  caption(false);
+  if (isWide(n.art)) pan(n.pan || +(el('me')?.dataset.x || 500));
+  if (!quick && n.film && FILMS[n.film]) { try { await FILMS[n.film](); } catch (e) { console.error(e); } }
+  if (stale(t)) return;
+  setBusy(false);
+  if (n.end) return ending(pick1(n.end));
+  caption(true);
+  if (n.hotspots && MO) { svg()?.classList.add('peek'); setTimeout(() => !stale(t) && svg()?.classList.remove('peek'), 1500); }
+}
+
+// Một lựa chọn (vùng chạm, câu nói hoặc "tiếp tục"): lưu điểm quay lại, ghi mã, chuyển màn.
+async function choose(o, label, hotId) {
+  if (busy) return;
+  setBusy(true);
+  const t = ++T;
+  sfx.tap();
+  G.stack.push({ node: G.node, F: structuredClone(G.F), k: G.trail.length, c: G.choices.length, tg: G.tags.length, gt: G.goodTags.length });
+  G.trail.push(label);
+  G.choices.push(o.id || hotId || G.node + '_next');
+  G.tags.push(...(o.tags || []));
+  G.goodTags.push(...(o.goodTags || []));
+  apply(o);
+  if (MO && svg()) {
+    const s = svg(), r = hotId && $(`#stage [data-o="${hotId}"] .ring`);
+    let x = 50, y = 50;
+    if (r) { x = (+r.getAttribute('x') + r.getAttribute('width') / 2) / 10; y = (+r.getAttribute('y') + r.getAttribute('height') / 2) / 5.6; }
+    s.style.transformOrigin = `${x}% ${y}%`;
+    await s.animate([{ transform: 'none', opacity: 1 }, { transform: `scale(${r ? 2.6 : 1.1})`, opacity: 0 }], { duration: r ? 420 : 200, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {});
+    if (stale(t)) return;
+  }
+  setBusy(false);
+  show(pick1(o.goto));
+}
+
+function tapHot(id) {
+  const h = S.nodes[G.node].hotspots?.[id];
+  if (h) choose(h, h.label, id);
+}
+
+/* ===================== Kết thúc, điểm, An ===================== */
+
+let lastAttempt = null;
+
+async function ending(key) {
+  const e = S.endings[key];
+  const safe = e.level === 'safe';
+  cut();
+  G.end = key;
+  safe ? sfx.win() : sfx.bad();
+  if (safe) confetti();
+
+  // Tính điểm, kỹ năng, huy hiệu (PRO-2, bảng huy hiệu PRD 6.1).
+  const { profile, progress } = ctx;
+  const prog = progress[S.id] || { endings: [], plays: 0, completed: false };
+  const isNew = !prog.endings.includes(key);
+  const gain = pointsFor(isNew, safe);
+  const skills = structuredClone(profile.skills || {});
+  const hadWrong = wrongCount(skills) > 0;
+  const delta = {};
+  const rec = (k, good) => { const v = (skills[k] ||= [0, 0]); v[good ? 0 : 1]++; const d = (delta[k] ||= [0, 0]); d[good ? 0 : 1]++; };
+  if (safe) Object.keys(SKILLS).forEach((k) => rec(k, true)); else rec(e.skill, false);
+  const endings = isNew ? [...prog.endings, key] : prog.endings;
+  const allEndings = Object.entries(progress).reduce((n, [id, p]) => n + (id === S.id ? 0 : p.endings.length), 0) + endings.length;
+  const earned = [];
+  if (safe && !G.sawBad) earned.push('calm');
+  if (safe && !G.F.bad) earned.push('call');
+  if (G.F.kid && (safe || key === 'sot')) earned.push('care');
+  if (safe && hadWrong) earned.push('rise');
+  if (key === 'best' || key === 'sot') earned.push('eye');
+  if (allEndings >= 8) earned.push('map');
+  const badges = [...(profile.badges || [])];
+  const newBadges = earned.filter((b) => !badges.includes(b));
+  badges.push(...newBadges);
+  if (!safe) G.sawBad = true;
+
+  profile.points = (profile.points || 0) + gain;
+  profile.skills = skills;
+  profile.badges = badges;
+  progress[S.id] = { endings, plays: prog.plays + 1, completed: prog.completed || safe };
+
+  renderEnding(key, gain, isNew, newBadges);
+
+  lastAttempt = await saveResult(ctx.sb, {
+    scenarioId: S.id, endingId: key, choices: G.choices, tags: G.tags, goodTags: G.goodTags,
+    firstPlay: firstSession, gain, completed: safe, badges: newBadges, skills: delta,
+  });
+}
+
+function bubble(text, mine) {
+  const d = document.createElement('div');
+  d.className = mine
+    ? 'ml-auto max-w-[85%] w-fit rounded-2xl rounded-br-md bg-primary text-on-primary px-4 py-2.5'
+    : 'max-w-[90%] w-fit rounded-2xl rounded-bl-md bg-bg border border-line px-4 py-2.5';
+  d.textContent = text;
+  $('#chat').append(d);
+}
+
+function renderEnding(key, gain, isNew, newBadges) {
+  const e = S.endings[key];
+  const safe = e.level === 'safe';
+  $('#play').hidden = true;
+  $('#end').hidden = false;
+  scrollTo({ top: 0, behavior: MO ? 'smooth' : 'auto' });
+
+  $('#endLevel').className = 'inline-block px-3 py-1 rounded-full text-sm font-bold ' + LEVEL_CHIP[e.level];
+  $('#endLevel').textContent = LEVELS[e.level];
+  $('#endTitle').textContent = e.title;
+  $('#endText').textContent = fill(pick1(S.nodes[G.node].text));
+  const total = Object.keys(S.endings).length;
+  const opened = ctx.progress[S.id].endings.length;
+  $('#endGain').textContent = `${isNew ? 'Kết thúc mới' : 'Kết thúc đã gặp'} · +${gain} điểm · ${opened}/${total} kết thúc`;
+  const bd = $('#endBadges');
+  bd.replaceChildren();
+  for (const b of newBadges) {
+    const s = document.createElement('span');
+    s.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary-soft text-primary text-sm font-bold';
+    s.innerHTML = `<span class="icon fill text-[18px]">${BADGES[b].icon}</span>`;
+    s.append('Huy hiệu mới: ' + BADGES[b].name);
+    bd.append(s);
+  }
+
+  // An chỉ nhận xét ở kết thúc. Kết thúc chưa an toàn: hỏi "Lúc đó em nghĩ gì?" (ASK-1..5).
+  $('#chat').replaceChildren();
+  $('#reasons').replaceChildren();
+  $('#aiNote').hidden = true;
+  if (safe) {
+    bubble(e.why); bubble(e.question);
+    $('#aiNote').hidden = false;
+    $('#skip').hidden = true;
+  } else {
+    bubble('Lúc đó em nghĩ gì?');
+    for (const r of e.reasons || []) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'min-h-[52px] rounded-xl border-2 border-primary text-primary font-semibold px-4 py-2.5 text-left hover:bg-primary-soft';
+      b.textContent = r.label;
+      b.addEventListener('click', () => answer(e, r));
+      $('#reasons').append(b);
+    }
+    $('#skip').hidden = false;
+  }
+
+  const tr = $('#trail');
+  tr.replaceChildren();
+  const steps = G.trail.length ? G.trail : ['Bắt đầu tình huống'];
+  steps.forEach((s, i) => {
+    const last = i === steps.length - 1;
+    const li = document.createElement('li');
+    li.className = 'relative pl-8 pb-4 ' + (last ? '' : 'border-l-2 border-line ml-[9px] -mb-0');
+    li.style.marginLeft = '9px';
+    li.innerHTML = `<span class="absolute -left-[9px] top-1 w-4 h-4 rounded-full ${last ? (safe ? 'bg-safe' : e.level === 'sub' ? 'bg-sub' : 'bg-danger') : 'bg-primary'}"></span>`;
+    if (last) li.classList.remove('border-l-2');
+    li.append(s);
+    tr.append(li);
+  });
+
+  $('#rewind').hidden = safe;
+  $('#again').className = safe
+    ? 'min-h-[48px] rounded-xl bg-primary text-on-primary font-bold'
+    : 'min-h-[48px] rounded-xl border border-line font-bold hover:bg-line/30';
+  $('#toCollection').href = ROUTES.collection + '?s=' + encodeURIComponent(S.id);
+  $('#toMap').href = ROUTES.map;
+}
+
+function answer(e, r) {
+  const a = anReply(e, r.id);
+  if (!a) return;
+  $('#reasons').replaceChildren();
+  $('#skip').hidden = true;
+  bubble(r.label, true);
+  bubble(a.acknowledge); bubble(a.explain); bubble(a.guiding_question);
+  $('#aiNote').hidden = false;
+  saveReason(ctx.sb, lastAttempt, r.id);
+}
+
+function skip() {
+  const e = S.endings[G.end];
+  const a = anGeneral(e);
+  $('#reasons').replaceChildren();
+  $('#skip').hidden = true;
+  bubble(a.explain);
+  if (a.better) bubble('Cách tốt hơn: ' + a.better + '.');
+  bubble(a.guiding_question);
+  $('#aiNote').hidden = false;
+}
+
+// Quay lại đúng màn đã gây ra kết thúc, với trạng thái lúc đó (PLAY-5).
+function rewind() {
+  const back = S.endings[G.end].rewindTo;
+  let i = G.stack.length - 1;
+  while (i > 0 && !back.includes(G.stack[i].node)) i--;
+  const s = G.stack[i];
+  if (!s) return restart();
+  G.stack = G.stack.slice(0, i);
+  G.trail = G.trail.slice(0, s.k);
+  G.choices = G.choices.slice(0, s.c);
+  G.tags = G.tags.slice(0, s.tg);
+  G.goodTags = G.goodTags.slice(0, s.gt);
+  G.F = structuredClone(s.F);
+  if (G.F.smoke > 2.5) G.F.smoke = 2.5;
+  $('#end').hidden = true;
+  $('#play').hidden = false;
+  show(s.node, true);
+}
+
+function restart() {
+  firstSession = false;
+  start();
+  $('#end').hidden = true;
+  $('#play').hidden = false;
+  show(G.node);
+}
+
+function confetti() {
+  if (!MO) return;
+  for (let i = 0; i < 40; i++) {
+    const d = document.createElement('i');
+    d.className = 'conf';
+    d.style.cssText = `left:${Math.random() * 100}vw;background:${['#d92f25', '#f7c548', '#2e9e6a', '#1f6feb'][i % 4]};animation-delay:${Math.random() * 1.2}s`;
+    document.body.append(d);
+    setTimeout(() => d.remove(), 4500);
+  }
+}
+
+/* ===================== Khởi động ===================== */
+
+document.addEventListener('click', (e) => { const h = e.target.closest('#stage [data-o]'); if (h) tapHot(h.dataset.o); });
+document.addEventListener('keydown', (e) => {
+  const h = e.target.closest?.('#stage [data-o]');
+  if (h && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tapHot(h.dataset.o); }
+});
+for (const ev of ['pointerover', 'focusin']) {
+  document.addEventListener(ev, (e) => {
+    const h = e.target.closest?.('#stage [data-o]');
+    if (h && !$('#tip').hidden) $('#tip').textContent = h.getAttribute('aria-label');
+  });
+}
+$('#rewind').addEventListener('click', rewind);
+$('#again').addEventListener('click', restart);
+$('#skip').addEventListener('click', skip);
+$('#quit').addEventListener('click', () => { cut(); location.href = ROUTES.map; });
+bindToggles($('#bar'), (k) => {
+  if (k !== 'motion') return;
+  MO = settings.motion;
+  // Tắt chuyển động giữa chừng: dừng hoạt cảnh đang chạy, hiện lựa chọn ngay.
+  if (G && !G.end && !$('#play').hidden) { const id = G.node; show(id, true); }
+});
+addEventListener('pagehide', cut);
+
+try {
+  const { sb, user } = await requireUser();
+  const [profile, progress, scenarios] = await Promise.all([loadProfile(sb, user), loadProgress(sb), loadScenarios()]);
+  S = scenarios.find((x) => x.id === scenarioId);
+  if (!S) throw new Error('scenario');
+  ctx = { sb, user, profile, progress };
+  firstSession = !(progress[S.id]?.plays > 0);
+  document.title = S.title + ' · SafeLife';
+  $('#title').textContent = S.title;
+  $('#status').hidden = true;
+  $('#play').hidden = false;
+  start();
+  show(G.node);
+} catch (err) {
+  console.error(err);
+  $('#status').textContent = 'Chưa tải được tình huống. Em kiểm tra mạng rồi tải lại trang nhé.';
+}
+</script>
+</body>
+</html>

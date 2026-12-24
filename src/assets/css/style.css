@@ -1,0 +1,70 @@
+/* Giao diện chung của SafeLife.
+   Màu là biến RGB để Tailwind dùng được độ trong suốt (bg-primary/10).
+   Giao diện tối: html.dark (theo cài đặt) hoặc theo máy khi chọn "Theo máy". */
+:root {
+  --bg: 244 247 251;
+  --card: 255 255 255;
+  --line: 212 219 230;
+  --ink: 29 36 51;
+  --muted: 91 101 119;
+  --primary: 31 111 235;
+  --primary-soft: 228 236 255;
+  --on-primary: 255 255 255;
+  --safe: 46 158 106;
+  --sub: 232 163 23;
+  --danger: 214 69 69;
+  --lock: 170 179 187;
+  color-scheme: light;
+}
+
+html.dark {
+  --bg: 15 19 26;
+  --card: 26 32 42;
+  --line: 52 61 76;
+  --ink: 230 234 240;
+  --muted: 162 172 187;
+  --primary: 96 156 255;
+  --primary-soft: 30 46 80;
+  --on-primary: 10 18 32;
+  --safe: 86 200 146;
+  --sub: 240 184 64;
+  --danger: 240 112 112;
+  --lock: 110 120 132;
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background: rgb(var(--bg));
+  color: rgb(var(--ink));
+  font-family: "Be Vietnam Pro", system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[hidden] { display: none !important; }
+
+.icon {
+  font-family: "Material Symbols Rounded";
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  line-height: 1;
+  display: inline-block;
+  white-space: nowrap;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+  font-variation-settings: "FILL" 0, "wght" 500, "GRAD" 0, "opsz" 24;
+  user-select: none;
+}
+.icon.fill { font-variation-settings: "FILL" 1, "wght" 500, "GRAD" 0, "opsz" 24; }
+
+:focus-visible {
+  outline: 3px solid rgb(var(--primary));
+  outline-offset: 2px;
+}
+
+/* Tắt chuyển động: bỏ mọi hoạt cảnh CSS ngay lập tức. */
+html.still *, html.still *::before, html.still *::after {
+  animation: none !important;
+  transition: none !important;
+}

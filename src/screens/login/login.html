@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đăng nhập · SafeLife</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,500,0..1,0&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/style.css">
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<script src="/assets/js/tailwind.config.js"></script>
+</head>
+<body class="min-h-screen bg-bg text-ink antialiased">
+  <main class="min-h-screen flex flex-col items-center px-4 pt-10 pb-8 md:justify-center md:py-12">
+    <div class="w-full max-w-[358px] md:max-w-[440px] flex flex-col items-center">
+      <p class="mb-7 md:mb-6 text-4xl md:text-3xl font-extrabold tracking-tight text-primary select-none">SafeLife</p>
+
+      <section class="w-full bg-card border border-line rounded-card px-5 py-6 md:p-8 shadow-sm" aria-labelledby="login-heading">
+        <h1 id="login-heading" class="text-[22px] md:text-2xl font-bold mb-5 md:mb-6">Đăng nhập</h1>
+
+        <form id="form" novalidate class="space-y-4">
+          <div>
+            <label for="username" class="block text-sm font-semibold mb-2">Tên đăng nhập</label>
+            <input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required
+              class="w-full h-12 px-3.5 rounded-xl border border-line bg-card text-ink text-[15px] outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors">
+          </div>
+
+          <div>
+            <label for="password" class="block text-sm font-semibold mb-2">Mật khẩu</label>
+            <div class="relative">
+              <input id="password" name="password" type="password" autocomplete="current-password" required
+                class="w-full h-12 pl-3.5 pr-12 rounded-xl border border-line bg-card text-ink text-[15px] outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors">
+              <button type="button" data-reveal="password" aria-label="Hiện mật khẩu" aria-pressed="false"
+                class="absolute right-0.5 top-1/2 -translate-y-1/2 w-11 h-11 rounded-lg grid place-items-center text-muted hover:text-ink">
+                <span class="icon text-xl" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+          </div>
+
+          <p class="msg empty:hidden text-sm font-medium text-danger" role="alert"></p>
+
+          <button type="submit" disabled
+            class="w-full h-12 rounded-xl bg-primary text-on-primary font-bold text-base hover:bg-primary/90 active:scale-[0.99] transition disabled:opacity-60 disabled:cursor-not-allowed">
+            Vào chơi
+          </button>
+        </form>
+
+        <p class="mt-4 text-[13px] leading-relaxed text-muted">Quên mật khẩu? Nhờ thầy cô hoặc bố mẹ liên hệ người quản lý app.</p>
+
+        <p class="mt-5 pt-4 border-t border-line/60 text-center text-sm text-muted">
+          Chưa có tài khoản?
+          <a href="/screens/signup/signup.html" class="inline-flex items-center min-h-[44px] px-1 font-bold text-primary hover:underline">Đăng ký</a>
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <script type="module">
+    import { ROUTES, client } from '/assets/js/app.js';
+
+    // Không thu email thật: tên đăng nhập được đổi thành email nội bộ không nhận thư.
+    const EMAIL_DOMAIN = 'safelife.invalid';
+    const NETWORK = 'Chưa kết nối được. Em kiểm tra mạng rồi thử lại nhé.';
+
+    const form = document.querySelector('#form');
+    const msg = form.querySelector('.msg');
+    const btn = form.querySelector('button[type=submit]');
+
+    // Nút hiện/ẩn mật khẩu.
+    for (const b of document.querySelectorAll('[data-reveal]')) {
+      b.addEventListener('click', () => {
+        const input = document.getElementById(b.dataset.reveal);
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        b.querySelector('.icon').textContent = show ? 'visibility_off' : 'visibility';
+        b.setAttribute('aria-pressed', String(show));
+        b.setAttribute('aria-label', show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+      });
+    }
+
+    // Địa chỉ và khóa công khai của Supabase lấy qua /api/config (trong client()).
+    let sb;
+    try {
+      sb = await client();
+      const { data } = await sb.auth.getSession();
+      if (data.session) location.replace(ROUTES.map);
+      btn.disabled = false;
+    } catch {
+      msg.textContent = 'Chưa tải được phần đăng nhập. Em kiểm tra mạng rồi tải lại trang nhé.';
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!sb) return;
+      const username = form.username.value.trim().toLowerCase();
+      const password = form.password.value;
+      if (!username || !password) {
+        msg.textContent = 'Em điền đủ tên đăng nhập và mật khẩu nhé.';
+        return;
+      }
+
+      btn.disabled = true;
+      msg.textContent = '';
+      try {
+        const { error } = await sb.auth.signInWithPassword({ email: `${username}@${EMAIL_DOMAIN}`, password });
+        if (!error) return location.replace(ROUTES.map);
+        if (error.code === 'invalid_credentials') msg.textContent = 'Tên đăng nhập hoặc mật khẩu chưa đúng.';
+        else if (error.code === 'over_request_rate_limit') msg.textContent = 'Em thử nhiều lần quá. Đợi một lát rồi thử lại nhé.';
+        else if (error.status === 0 || error.name === 'AuthRetryableFetchError') msg.textContent = NETWORK;
+        else msg.textContent = 'Có lỗi xảy ra. Em thử lại sau nhé.';
+      } catch {
+        msg.textContent = NETWORK;
+      }
+      btn.disabled = false;
+    });
+  </script>
+</body>
+</html>

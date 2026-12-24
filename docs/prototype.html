@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>SafeLife chơi thử</title>
+<meta name="claude:search" content="Bản chơi thử SafeLife, trò chơi mô phỏng tình huống rẽ nhánh dạy kỹ năng an toàn cho học sinh THCS. Người chơi chạm vào đồ vật, mỗi lựa chọn chuyển sang một màn hình hoạt cảnh mới và dẫn tới một trong 16 kết thúc. Có bản đồ, huy hiệu, bộ sưu tập kết thúc và hồ sơ kỹ năng. Hình vẽ trường học tường vàng. Branching story, interactive fiction, fire safety simulation.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff6da,#0b3032);--ink:light-dark(#12302f,#f7f0da);--card:light-dark(#fff,#124447);--line:light-dark(#d9c98f,#2c6a6c);--soft:light-dark(#fbe7a8,#1a5558);--teal:#0f5c5c;--red:#d92f25;--sun:#f7c548;--ok:light-dark(#0f6b4c,#8fe3bd);--mid:light-dark(#8a5300,#ffd27a);--bad:light-dark(#b9221a,#ffaca5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2","Be Vietnam Pro",sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,48px);font-weight:800}h2{font-size:clamp(24px,3vw,32px)}h3{font-size:20px}
+p{margin:.5em 0}
+button,.btn{font:700 16px/1.25 "Be Vietnam Pro",sans-serif;min-height:46px;padding:10px 18px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);cursor:pointer;text-align:left}
+button:hover{border-color:var(--ink)}
+.go{background:var(--red);border-color:var(--red);color:#fff}.go:hover{background:#b9221a}
+:focus-visible{outline:3px solid #1b86ff;outline-offset:2px}
+.wrap{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}
+header{background:var(--teal);color:#fff}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding-block:8px}
+header b{font:800 26px/1 "Baloo 2",sans-serif}
+nav{display:flex;gap:4px;margin-right:auto}
+nav a{color:#fff;text-decoration:none;font-weight:700;padding:10px 12px;border-radius:10px;min-height:44px}
+nav a[aria-current]{background:#ffffff2e}
+#sos{background:#fff;color:#b9221a;border-color:#fff}
+#help{background:var(--red);color:#fff}
+#help .wrap{padding-block:18px}
+#help ul{display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:12px 0;list-style:none}
+#help li a{display:block;background:#fff;color:#8f1710;border-radius:12px;padding:8px 14px;text-decoration:none}
+#help li strong{font-size:24px;display:block;line-height:1.1}
+/* map */
+#map{background:var(--sun);color:#12302f}
+#map .top{padding-block:24px 8px}
+#map svg{display:block;width:100%;height:auto}
+.areas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;padding-block:28px 48px}
+.areas ol{list-style:none;padding:0;margin:10px 0 0}
+.areas li{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-top:2px solid var(--line)}
+.areas small{display:block;font-size:14px}
+.tag{font-size:14px;font-weight:700;flex:none}
+/* play */
+#play{padding-block:14px 48px}
+.hud{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin-bottom:12px}
+.steps{display:flex;gap:5px;flex:1 1 200px}.steps i{height:8px;flex:1;border-radius:9px;background:var(--line)}.steps i.d{background:light-dark(#0f5c5c,#6fd0c4)}.steps i.n{background:var(--red)}
+.gauge{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}
+.gauge span{width:90px;height:12px;border-radius:9px;background:var(--line);overflow:hidden}.gauge i{display:block;height:100%;background:light-dark(#5d5f66,#d5d8dc);transition:width .5s}
+.game{width:min(100%,max(620px,calc((100vh - 330px)*1.786)));margin:auto;background:var(--card);border-radius:20px;overflow:hidden;box-shadow:0 6px 0 var(--line)}
+.stage{overflow-x:auto;align-self:stretch;display:flex}
+.stage>svg{display:block;width:100%;min-width:640px;height:auto;margin:0 auto;align-self:flex-start}
+.side{padding:22px;display:flex;flex-direction:column;gap:10px;align-items:stretch}
+.side p{margin:0}
+.acts{display:grid;gap:8px;margin-top:6px}
+[aria-pressed=true]{background:var(--sun);color:#12302f;border-color:var(--ink)}.lv{font-weight:700}.safe{color:var(--ok)}.sub{color:var(--mid)}.danger{color:var(--bad)}
+.an{display:grid;grid-template-columns:52px 1fr;gap:12px;background:var(--soft);border-radius:14px;padding:14px}
+.an svg{width:52px}
+details{font-size:14px}summary{cursor:pointer;padding:8px 0}
+pre{overflow-x:auto;background:#0a2627;color:#d8f3ea;border-radius:10px;padding:12px;font-size:13px;line-height:1.45;margin:0}
+.game:has(.fit)+.swipe{display:none!important}.swipe{display:none;font-size:14px;margin:8px 0 0}
+.hot{cursor:pointer;outline:none}.ring{fill:transparent;stroke:transparent;stroke-width:5}
+.hot:hover .ring,.hot:focus-visible .ring{stroke:#fff;fill:#ffffff26}
+.hot.sel .ring{stroke:#1b86ff;fill:#1b86ff22}.hot.got .ring{stroke:#12905f;stroke-dasharray:10 7}
+.hot.hint .ring{stroke:#d92f25;animation:pu .8s infinite alternate}
+@keyframes pu{to{stroke-width:11}}
+.smoke{transition:opacity .8s}.puff{transform-box:fill-box;transform-origin:50% 50%;animation:dr 2.6s ease-in-out infinite alternate}.puff:nth-child(2n){animation-duration:3.4s;animation-direction:alternate-reverse}
+@keyframes dr{to{transform:translate(-22px,-16px) scale(1.22)}}
+
+.bo,.ey,.hd,.lg,.al,.arr,.hp,.tear{transform-box:fill-box}
+.bo{animation:br 1.5s ease-in-out infinite alternate;animation-delay:var(--d)}@keyframes br{to{transform:translateY(-3px)}}
+.ey{transform-origin:50% 50%;animation:bl 4s infinite;animation-delay:var(--d)}@keyframes bl{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
+.hd{transform-origin:50% 90%;animation:hd 3.4s ease-in-out infinite alternate;animation-delay:var(--d)}@keyframes hd{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+.lg{transform-origin:50% 0}.al{transform-origin:100% 0}.arr{transform-origin:0 0}
+.al{animation:sw 1.9s ease-in-out infinite alternate;animation-delay:var(--d)}@keyframes sw{to{transform:rotate(9deg)}}
+.arr{animation:sw2 1.9s ease-in-out infinite alternate;animation-delay:var(--d)}@keyframes sw2{to{transform:rotate(-9deg)}}
+.walk .lg.a{animation:st .19s ease-in-out infinite alternate}.walk .lg.b{animation:st .19s ease-in-out infinite alternate-reverse}
+@keyframes st{from{transform:rotate(-20deg)}to{transform:rotate(20deg) translateY(-4px)}}
+.walk .bo{animation:bo .19s infinite alternate}@keyframes bo{to{transform:translateY(-6px)}}
+.walk .al{animation:st .19s infinite alternate-reverse}.walk .arr{animation:st .19s infinite alternate}
+.hop .hp{animation:ho .24s ease-out 4 alternate}@keyframes ho{to{transform:translateY(-26px)}}
+.cough .bo{transform-origin:50% 100%;animation:co .16s 12 alternate}@keyframes co{to{transform:rotate(13deg) translateY(4px)}}
+.tear{animation:te .8s ease-in infinite}@keyframes te{to{transform:translateY(12px);opacity:0}}
+.bell{animation:be 1s ease-in-out infinite alternate}@keyframes be{from{opacity:0}to{opacity:.17}}
+.ringing{transform-box:fill-box;transform-origin:50% 50%;animation:ri .09s infinite alternate}@keyframes ri{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+.flame{transform-box:fill-box;transform-origin:50% 100%;animation:fl .28s infinite alternate}@keyframes fl{to{transform:scale(1.12,1.28)}}
+.stage>svg{animation:fi .45s ease-out}@keyframes fi{from{opacity:0;transform:scale(1.14)}}
+.stage{overflow-y:hidden;background:#0b1a1b}.scr{position:relative;background:#0b1a1b}
+.side{min-height:170px;gap:12px}.side>p:first-child,.who+p{font-size:18px;max-width:70ch}.who{font:800 20px/1 "Baloo 2",sans-serif;color:var(--bad)}
+.acts{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.peek .ring{animation:pk .7s 2 alternate}@keyframes pk{to{stroke:#fff;fill:#ffffff33}}
+#endt{position:absolute;inset:auto 0 0;padding:14px 22px 16px;color:#fff;font:800 clamp(26px,5vw,46px)/1.05 "Baloo 2",sans-serif;animation:up .5s backwards;pointer-events:none}#endt small{display:block;font:700 15px/1.4 "Be Vietnam Pro",sans-serif}
+.safeE{background:#0c7a4c;color:#fff}.subE{background:#8a5300;color:#fff}.dangerE{background:#b9221a;color:#fff}
+.trail b{display:block;margin-bottom:6px}.trail span{display:inline-block;font-size:14px}.trail span+span::before{content:"→";margin:0 8px;font-weight:700}
+.ends{list-style:none;padding:0;margin:16px 0 34px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.ends li{padding:12px 14px;border-radius:12px;min-height:92px;display:flex;flex-direction:column;justify-content:space-between;gap:8px}.ends li:not([class]){border:2px dashed var(--line)}.ends b{line-height:1.25}.ends span{font-size:14px}
+.tel{opacity:0}.on .tel{opacity:1}.on .wv{animation:bk .3s infinite alternate}.on .rg{transform-box:fill-box;transform-origin:50% 50%;animation:ri .07s infinite alternate}.on .fla{animation:be 1s ease-in-out infinite alternate}
+.eq{transform-box:fill-box;transform-origin:50% 50%;animation:eq .4s infinite alternate}@keyframes eq{from{transform:scaleY(.2)}}
+.pulse{transform-box:fill-box;transform-origin:50% 50%;animation:pu2 1.1s infinite}@keyframes pu2{to{transform:scale(1.35);opacity:0}}
+.heat{animation:te 1s infinite reverse}
+.busy .hot{pointer-events:none}.busy .ring{visibility:hidden}
+.cloud{animation:cl 40s linear infinite alternate}@keyframes cl{to{transform:translateX(260px)}}
+.flag{transform-box:fill-box;transform-origin:0 50%;animation:fg .9s ease-in-out infinite alternate}@keyframes fg{to{transform:skewY(9deg) scaleX(.9)}}
+.tree{transform-box:fill-box;transform-origin:50% 100%;animation:tr 2.6s ease-in-out infinite alternate}@keyframes tr{from{transform:rotate(-2deg)}to{transform:rotate(2.5deg)}}
+.jet{stroke-dasharray:26 12;animation:je .35s linear infinite}@keyframes je{to{stroke-dashoffset:-38}}
+.blink{animation:bk .5s steps(2) infinite}@keyframes bk{50%{opacity:.35}}
+#side .bd svg{animation:pp .6s cubic-bezier(.2,1.8,.4,1) backwards}#side .bd div:nth-child(2) svg{animation-delay:.2s}#side .bd div:nth-child(3) svg{animation-delay:.4s}#side .bd div:nth-child(4) svg{animation-delay:.6s}@keyframes pp{from{transform:scale(0) rotate(-90deg)}}
+#side>*{animation:up .35s backwards}@keyframes up{from{opacity:0;transform:translateY(10px)}}
+.conf{position:fixed;top:-20px;width:10px;height:16px;pointer-events:none;animation:cf 3s ease-in forwards}@keyframes cf{to{transform:translateY(110vh) rotate(900deg)}}
+.tog{min-height:44px;padding:6px 12px;font-size:14px}
+html.still *{animation:none!important;transition:none!important}
+svg text{font-family:"Baloo 2","Be Vietnam Pro",sans-serif;font-weight:700}
+/* result + profile */
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px}
+.sheet{padding-block:32px 56px}
+.big{display:flex;flex-wrap:wrap;gap:12px 40px;margin:18px 0 30px}.big div{font-size:15px}.big strong{display:block;font:800 40px/1 "Baloo 2",sans-serif}
+.tl{list-style:none;padding:0;margin:12px 0}
+.tl li{padding:9px 0 9px 26px;position:relative;border-left:3px solid var(--line);margin-left:8px}
+.tl li::before{content:"";position:absolute;left:-10px;top:14px;width:16px;height:16px;border-radius:50%;background:currentColor}
+.tl span{color:var(--ink)}
+.sk{margin:14px 0}.sk div{display:flex;justify-content:space-between;gap:12px;font-weight:700}.sk u{display:block;height:14px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:5px}.sk u i{display:block;height:100%;background:#17897f}
+.bd{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:18px;margin:16px 0 30px}
+.bd div{font-size:14px;line-height:1.4}.bd svg{width:72px;display:block;margin-bottom:6px}.bd .off svg{opacity:.35;filter:grayscale(1)}.bd b{display:block;font-size:16px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.note{font-size:14px}
+@media(max-width:760px){.stage>svg.fit{min-width:0;height:310px}.stage>svg svg{min-width:0}.areas,.two{grid-template-columns:minmax(0,1fr)}.swipe{display:block}}
+@media(max-width:480px){.hud{gap:8px}.steps{flex-basis:190px}.gauge{order:1;flex:1 1 78px}.gauge span{width:auto;flex:1}.tog{order:2;padding:4px 7px}.hud h3{white-space:nowrap;font-size:18px}nav{order:3;width:100%}#sos{margin-left:auto}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><b>SafeLife</b>
+<nav aria-label="Chính"><a href="#ban-do">Bản đồ</a><a href="#choi">Nhiệm vụ</a><a href="#ho-so">Hồ sơ</a></nav>
+<button id="sos" aria-expanded="false" aria-controls="help">Em đang cần giúp thật</button></div></header>
+<section id="help" hidden><div class="wrap"><h2>Đến chỗ an toàn, rồi báo ngay cho người lớn em tin</h2>
+<ul><li><a href="tel:114"><strong>114</strong>Cháy, cứu nạn</a></li><li><a href="tel:115"><strong>115</strong>Cấp cứu y tế</a></li><li><a href="tel:113"><strong>113</strong>Công an</a></li><li><a href="tel:111"><strong>111</strong>Bảo vệ trẻ em</a></li><li><a href="tel:112"><strong>112</strong>Khẩn cấp chung</a></li></ul>
+<p>Nếu bấm vào số không gọi được, em hãy dùng điện thoại gọi trực tiếp.</p></div></section>
+
+<main>
+<section id="map"><div class="wrap top"><h1>Hôm nay em luyện tình huống nào?</h1><p>Mỗi lựa chọn đưa câu chuyện sang một hướng khác và có kết thúc riêng.</p></div>
+<div id="mapart"></div><div style="background:var(--bg);color:var(--ink)"><div class="wrap areas" id="areas"></div></div></section>
+
+<section id="play" hidden><div class="wrap">
+<div class="hud"><h3 style="margin-right:auto">Khói ở hành lang</h3><button class="tog" data-n="again">Chơi lại</button><button class="tog" id="snd"></button><button class="tog" id="mot"></button><div class="gauge">Khói<span><i id="gz"></i></span></div></div>
+<div class="game"><div class="scr"><div class="stage" id="stage"></div><div id="endt" hidden></div></div><div class="side" id="side" aria-live="polite"></div></div>
+<p class="swipe">Vuốt ngang trên hình để nhìn hết khung cảnh.</p></div></section>
+
+<section id="profile" class="wrap sheet" hidden></section>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+/* ===== KỊCH BẢN (sau này chuyển lên Firestore) ===== */
+const SK={risk:'Nhận diện rủi ro',calm:'Giữ bình tĩnh',order:'Làm đúng thứ tự',help:'Tìm trợ giúp',care:'Giúp người khác an toàn'};
+const LV={safe:'An toàn',sub:'Chưa tối ưu',danger:'Nguy hiểm'};
+const BD={eye:['Mắt tinh','Nhận ra lối ra an toàn và tới được sân trường','M36 20c-14 0-24 16-24 16s10 16 24 16 24-16 24-16-10-16-24-16zm0 8a8 8 0 1 1 0 16 8 8 0 0 1 0-16z'],calm:['Bình tĩnh','Đến kết thúc tốt nhất mà không gặp kết thúc xấu nào trong lượt chơi','M36 58S12 44 12 27c0-13 18-16 24-4 6-12 24-9 24 4 0 17-24 31-24 31z'],call:['Gọi đúng người','Gọi đúng số 114 ngay lần đầu','M22 12l10 4 2 12-6 5c3 6 6 9 12 12l5-6 12 2 3 10c0 6-6 9-12 8C28 56 14 40 14 22c0-6 3-10 8-10z'],care:['Không bỏ ai lại','Dắt em nhỏ trên cầu thang cùng ra ngoài','M24 14a8 8 0 1 1 0 16 8 8 0 0 1 0-16zm24 10a6 6 0 1 1 0 12 6 6 0 0 1 0-12zM12 58V42c0-12 24-12 24-2l6 6c2-8 18-8 18 4v8z'],rise:['Đứng dậy sau sai lầm','Từng gặp kết thúc xấu rồi tìm được kết thúc tốt nhất','M36 12a24 24 0 1 0 24 24h-9a15 15 0 1 1-15-15v9l16-13L36 4z'],map:['Nhà khám phá','Mở 8 kết thúc khác nhau','M14 18l14-6 16 6 14-6v42l-14 6-16-6-14 6zM27 17v34h3V17zM42 21v34h3V21z']};
+const AREAS=[['Trường học',['Khói ở hành lang','Bạn bị ngất giờ thể dục','Khi bị bắt nạt']],['Giao thông',['Qua đường khuất tầm nhìn','Gặp tai nạn trên đường','An toàn trên xe đưa đón']],['Tự bảo vệ',['Lạc ở nơi đông người','Người lạ đáng ngờ','Khi bị bám theo']]];
+
+/* ===== TRẠNG THÁI ===== */
+const fresh=()=>({xp:0,plays:0,best:0,wrong:0,skills:{},badges:[],ends:[],done:0});
+let P=fresh(),G=null;
+try{P=Object.assign(fresh(),JSON.parse(localStorage.getItem('safelife')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('safelife',JSON.stringify(P))}catch(e){}};
+
+/* ===== HÌNH VẼ ===== */
+const person=(x,y,s=1,o={})=>{const{id='',shirt='#fff',pants='#24406e',scarf=1,long=0,cry=0,bend=0,hair='#2a1c18',phone=0,helmet=0,tag=''}=o;
+return`<g class="actor" data-p="${id}" data-x="${x}" data-y="${y}" data-s="${s}" style="--d:-${(x*7%40)/10}s"><g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="2" rx="34" ry="7" fill="#0003"/><g class="hp">
+<g class="lg a"><path d="M-17-66h18l-4 62h-11z" fill="${pants}"/><path d="M-16-5h14v8h-18q0-6 4-8z" fill="#2b2b33"/></g><g class="lg b"><path d="M-1-66h18l-3 62H3z" fill="${pants}"/><path d="M2-5h14q4 2 4 8H2z" fill="#2b2b33"/></g>
+<g transform="rotate(${bend} 0 -62)"><g class="bo">${long?`<path d="M-27-150q0-34 27-34t27 34l4 46h-62z" fill="${hair}"/>`:''}
+<g class="al"><path d="M-19-108l-13 40 8 3 11-26z" fill="${shirt}" stroke="#0f5c5c33"/><circle cx="-28" cy="-64" r="5.500" fill="#edb98a"/></g>
+<g ${phone?'transform="rotate(-105 17 -104)"':''}><g class="arr"><path d="M19-108l13 40-8 3-11-26z" fill="${shirt}" stroke="#0f5c5c33"/><circle cx="28" cy="-64" r="5.500" fill="#edb98a"/></g></g>
+<path d="M-20-112q20-9 40 0l4 54h-48z" fill="${shirt}"/><path d="M6-114q9 0 14 2l4 54H10z" fill="#0f5c5c22"/>
+${phone?'<rect x="46" y="-152" width="24" height="42" rx="5" fill="#1d2329"/><rect x="49" y="-148" width="18" height="33" rx="2" fill="#7fd0ea"/>':''}
+${scarf?'<path d="M-12-114q12 9 24 0l-6 11 5 20-9-9-10 8 4-19z" fill="#d92f25"/>':''}
+<g class="hd"><rect x="-6" y="-124" width="12" height="13" fill="#d99e6f"/><circle cx="0" cy="-143" r="24" fill="#f3c497"/>${helmet?'<path d="M-29-146q0-32 29-32t29 32z" fill="#d92f25"/><rect x="-32" y="-149" width="64" height="7" rx="3" fill="#f7c548"/>':`<path d="M-25-141q-3-28 25-29 28 1 25 29-6-13-16-15-14 8-34 15z" fill="${hair}"/>`}
+<g class="ey"><circle cx="-8" cy="-141" r="2.800" fill="#222"/><circle cx="9" cy="-141" r="2.800" fill="#222"/></g>
+${cry?'<path d="M-6-128q6-6 12 0" stroke="#8a3b2a" stroke-width="2.500" fill="none"/><path class="tear" d="M-9-137v9M10-137v9" stroke="#4aa8e0" stroke-width="3.500" stroke-linecap="round"/>':'<path d="M-5-131q5 4 11 0" stroke="#8a3b2a" stroke-width="2.500" fill="none"/>'}</g></g></g></g>${tag?`<text y="-180" font-size="16" text-anchor="middle" fill="#12302f" stroke="#fff" stroke-width="5" paint-order="stroke">${tag}</text>`:''}</g></g>`};
+const puffs=(a,c='#55575f')=>a.map(([x,y,r,o=.6])=>`<circle class="puff" cx="${x}" cy="${y}" r="${r}" fill="${c}" opacity="${o}"/>`).join('');
+const hot=(id,l,x,y,w,h,art='')=>`<g class="hot" tabindex="0" role="button" aria-label="${l}" data-o="${id}">${art}<rect class="ring" x="${x}" y="${y}" width="${w}" height="${h}" rx="12"/></g>`;
+const NAME={store:'Kho thiết bị',exit:'Cầu thang bên trái',alarm:'Nút báo cháy',lift:'Thang máy',wc:'Nhà vệ sinh',teacher:'Cô Lan',phone:'Điện thoại của em',friends:'Hai bạn cùng lớp',stair2:'Cầu thang bên phải',me:'Minh (là em)',kid:'Em lớp 6',bag:'Cặp sách của em',crowd:'Hàng người',point:'Điểm tập kết',door:'Cửa tòa nhà',gate:'Cổng trường',under:'Sát chân tường'};
+const H=(id,...a)=>hot(id,NAME[id],...a);
+const stairs=(x)=>`<rect x="${x}" y="130" width="130" height="270" fill="#174848"/>${[0,1,2,3,4,5].map(i=>`<path d="M${x} ${250+i*25}h${130-i*8}v25H${x}z" fill="${i%2?'#c9b68a':'#dccb9f'}"/>`).join('')}<path d="M${x+8} 205l112 90" stroke="#f7c548" stroke-width="7"/>`;
+const door=(x,w,l,c='#0f6f6c')=>`<rect x="${x-6}" y="154" width="${w+12}" height="246" fill="#fff3c9"/><rect x="${x}" y="160" width="${w}" height="240" fill="${c}"/><path d="M${x+12} 178h${w-24}v80h-${w-24}zM${x+12} 274h${w-24}v108h-${w-24}z" fill="#0003"/><circle cx="${x+w-14}" cy="288" r="5" fill="#f7c548"/><rect x="${x-4}" y="116" width="${w+8}" height="30" rx="5" fill="#fff"/><text x="${x+w/2}" y="137" font-size="17" text-anchor="middle" fill="#12302f">${l}</text>`;
+const SC={
+hall:()=>`<rect width="1000" height="560" fill="#f7c548"/><rect width="1000" height="62" fill="#fff0bd"/><path d="M0 62h1000v10H0z" fill="#d99f2b"/><rect y="310" width="1000" height="90" fill="#dea52f"/><path d="M0 400h1000v160H0z" fill="#d8876a"/><path d="M0 400h1000v14H0z" fill="#a95a44"/>${[0,1,2,3,4,5,6,7,8].map(i=>`<path d="M${500+(i-4)*110} 414L${500+(i-4)*260} 560" stroke="#b96b52" stroke-width="3"/>`).join('')}<path d="M0 470h1000" stroke="#b96b52" stroke-width="3"/>${[180,500,820].map(x=>`<rect x="${x-60}" y="18" width="120" height="16" rx="8" fill="#fff"/>`).join('')}
+${H('exit',14,76,142,330,stairs(20)+'<rect x="28" y="82" width="114" height="38" rx="6" fill="#0c8a55"/><text x="85" y="108" font-size="21" text-anchor="middle" fill="#fff">LỐI RA</text>')}
+<rect x="176" y="154" width="112" height="246" fill="#fff3c9"/><rect x="182" y="160" width="100" height="240" fill="#2b6d6a"/><rect x="190" y="116" width="84" height="30" rx="5" fill="#fff"/><text x="232" y="137" font-size="17" text-anchor="middle" fill="#12302f">Lớp 8A</text>
+${H('teacher',182,208,100,216,person(232,412,1.05,{id:'co',shirt:'#e86f8b',pants:'#4a2d52',scarf:0,long:1}))}
+${H('alarm',304,196,72,104,'<g'+(G.F.alarm?' class="ringing"':'')+'><rect x="312" y="206" width="56" height="62" rx="8" fill="#d92f25"/><rect x="312" y="256" width="56" height="12" rx="6" fill="#9c1d16"/><circle cx="340" cy="234" r="15" fill="#fff"/><circle cx="340" cy="234" r="8" fill="#d92f25"/><text x="340" y="289" font-size="15" text-anchor="middle" fill="#7a150f">Báo cháy</text></g>')}
+${H('wc',392,110,106,294,door(400,90,'Vệ sinh','#5b8fa8'))}
+${H('lift',518,110,134,294,'<rect x="524" y="154" width="122" height="246" fill="#8b949c"/><rect id="lin" x="534" y="166" width="102" height="234" fill="#3b464c"/><rect id="l1" x="534" y="166" width="50" height="234" fill="#c9d1d6"/><rect id="l2" x="586" y="166" width="50" height="234" fill="#b5bfc6"/><rect x="528" y="116" width="114" height="30" rx="5" fill="#fff"/><text x="585" y="137" font-size="17" text-anchor="middle" fill="#12302f">Thang máy</text>')}
+${H('store',670,110,132,294,door(680,112,'Kho thiết bị','#8a4b2d')+'<g>'+puffs([[700,398,24,.75],[740,392,30,.7],[778,396,24,.75],[720,170,26,.6],[765,160,32,.6]])+'</g>')}
+${H('stair2',826,76,164,330,stairs(842)+'<rect x="850" y="82" width="114" height="38" rx="6" fill="#0c8a55"/><text x="907" y="108" font-size="21" text-anchor="middle" fill="#fff">LỐI RA</text><g>'+puffs([[870,200,50,.7],[930,250,62,.75],[880,320,52,.7],[950,160,44,.65]])+'</g>')}
+<g class="smoke" pointer-events="none" style="opacity:var(--s)">${puffs([[820,90,70],[720,70,60],[960,110,90],[610,80,54,.5],[500,64,46,.42],[900,210,60,.4],[390,60,40,.32]])}</g>
+${H('friends',392,318,186,232,person(440,540,1.15,{id:'f1',long:1})+person(526,544,1.18,{id:'f2'}))}
+${G.F.alarm?person(320,440,.92,{id:'c1',long:1,hair:'#40261c'})+person(374,446,.92,{id:'c2'}):''}
+${H('phone',592,366,146,190,person(642,548,1.18,{id:'me',phone:1,tag:'Em'}))}${G.F.alarm?'<rect class="bell" width="1000" height="560" fill="#d92f25" pointer-events="none"/>':''}`,
+stair:()=>`<rect width="1000" height="560" fill="#f7c548"/><rect x="600" y="60" width="250" height="170" fill="#fff3c9"/><rect x="612" y="72" width="226" height="146" fill="#8fd3ea"/><path d="M612 190q60-50 110-14t116-20v62H612z" fill="#3f9a5b"/><path d="M725 72v146M612 145h226" stroke="#fff3c9" stroke-width="8"/>
+<path d="M0 250h200${[0,1,2,3,4,5,6,7].map(()=>'v32h72').join('')}V560H0z" fill="#d8876a"/><path d="M0 250h200${[0,1,2,3,4,5,6,7].map(()=>'v32h72').join('')}" fill="none" stroke="#8f4a37" stroke-width="7"/><rect x="0" y="506" width="1000" height="54" fill="#a95a44"/>
+
+${H('bag',22,160,110,96,'<path d="M58 180q18-24 36 0" fill="none" stroke="#7a2415" stroke-width="7"/><rect x="38" y="178" width="78" height="72" rx="16" fill="#e2572c"/><rect x="50" y="210" width="54" height="32" rx="7" fill="#b63f1b"/>')}
+<g class="smoke" pointer-events="none" style="opacity:var(--s)">${puffs([[30,50,80],[130,40,74],[230,60,60,.5],[60,130,56,.45],[330,40,50,.4]])}</g>
+<path d="M170 170l590 262h230" fill="none" stroke="#0f5c5c" stroke-width="12" pointer-events="none"/>${[230,370,510,650].map(x=>`<path d="M${x} ${170+(x-170)*.444}v92" stroke="#0f5c5c" stroke-width="6" pointer-events="none"/>`).join('')}
+${G.F.solo?'':H('kid',274,190,96,160,G.F.kid?person(376,378,.82,{id:'kid',long:1}):person(320,346,.82,{id:'kid',cry:1,long:1}))}
+${H('me',382,208,108,206,person(436,410,1.1,{id:'me',tag:'Em',bend:G.F.low?16:0}))}
+${G.F.solo?'':H('crowd',560,280,250,240,person(612,478,1.05,{id:'q1'})+person(694,508,1.05,{id:'q2',long:1})+person(766,508,1.05,{id:'q3',hair:'#40261c'}))}
+${H('down',828,250,152,150,'<rect x="838" y="262" width="130" height="38" rx="6" fill="#0c8a55"/><text x="903" y="288" font-size="21" text-anchor="middle" fill="#fff">TẦNG 1</text><path d="M890 316h26v34h18l-31 38-31-38h18z" fill="#0c8a55"/>')}`,
+yard:()=>`<rect width="1000" height="560" fill="#9fdcf0"/><circle cx="880" cy="80" r="40" fill="#fff3b8"/><path d="M400 300q120-110 260-50t340-40v130H400z" fill="#57ad72"/><rect y="320" width="1000" height="240" fill="#e6c98d"/><path d="M0 330h1000v12H0z" fill="#b99657"/>
+<rect x="0" y="60" width="430" height="300" fill="#f7c548"/><path d="M-10 62l30-44h400l30 44z" fill="#b8442e"/><path d="M0 160h430v10H0zM0 258h430v10H0z" fill="#fff3c9"/>${[82,180].map(y=>[24,124,224,324].map(x=>`<rect x="${x}" y="${y}" width="66" height="60" fill="#0f6f6c"/><path d="M${x+33} ${y}v60" stroke="#fff3c9" stroke-width="4"/>`).join('')).join('')}<rect x="324" y="82" width="66" height="60" fill="#3a1f1a"/><path class="flame" d="M332 142q4-30 18-36 0 14 10 8 8 10 20 28z" fill="#ff7a2f"/>
+<g class="smoke" pointer-events="none" style="opacity:var(--s)">${puffs([[360,80,34,.75],[390,40,46,.65],[440,10,56,.5],[330,50,34,.5]])}</g>
+${H('door',146,268,120,96,'<rect x="152" y="274" width="108" height="86" fill="#3b2a26"/><path d="M152 274h22v86h-22zM238 274h22v86h-22z" fill="#0f6f6c"/><g>'+puffs([[206,300,26,.6],[196,335,22,.5]])+'</g>')}
+${H('under',300,282,132,96,'<rect x="306" y="352" width="118" height="16" fill="#a9854a"/><path d="M318 360l9-18 8 18zM350 362l14-14 5 16zM390 360l8-20 10 21z" fill="#dff4fa" stroke="#7fb4c4" stroke-width="2"/>')}
+${H('gate',846,212,148,170,'<rect x="852" y="236" width="20" height="140" fill="#b8442e"/><rect x="968" y="236" width="20" height="140" fill="#b8442e"/><rect x="846" y="216" width="148" height="30" rx="4" fill="#0f5c5c"/><text x="920" y="238" font-size="17" text-anchor="middle" fill="#fff">CỔNG TRƯỜNG</text><path d="M876 270v106M892 270v106M908 270v106M932 270v106M948 270v106M964 270v106M872 290h96" stroke="#0f5c5c" stroke-width="5"/>')}
+<g id="mid"></g>${H('point',576,206,250,264,'<rect x="694" y="250" width="9" height="120" fill="#666"/><rect x="622" y="212" width="154" height="54" rx="8" fill="#0c8a55"/><text x="699" y="246" font-size="20" text-anchor="middle" fill="#fff">ĐIỂM TẬP KẾT</text>'+person(622,456,.95,{id:'p1'})+person(700,460,.95,{id:'p2',long:1})+person(778,456,.95,{id:'p3',hair:'#40261c'}))}
+${H('teacher',448,284,108,246,person(502,522,1.2,{id:'co',shirt:'#e86f8b',pants:'#4a2d52',scarf:0,long:1})+'<rect x="518" y="426" width="34" height="44" rx="4" fill="#fff" stroke="#8a5a2b" stroke-width="5"/>')}
+<g pointer-events="none">${G.F.calling||G.F.gather?person(848,474,1,{id:'me',tag:'Em',phone:G.F.calling}):person(250,540,1.15,{id:'me',tag:'Em'})}</g>`};
+const AN='<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 3l24 8v18q0 19-24 28Q6 48 6 29V11z" fill="#0f5c5c"/><path d="M30 3l24 8v18q0 19-24 28z" fill="#17897f"/><circle cx="21" cy="27" r="4" fill="#fff"/><circle cx="39" cy="27" r="4" fill="#fff"/><path d="M20 37q10 9 20 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/></svg>';
+
+/* ===== CHUYỂN ĐỘNG VÀ ÂM THANH ===== */
+const get=k=>{try{return localStorage.getItem(k)}catch(e){}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let MO=get('sl-mot')?get('sl-mot')==='1':!matchMedia('(prefers-reduced-motion:reduce)').matches,SN=get('sl-snd')!=='0',AC=null,T=0,busy='';
+const togs=()=>{document.documentElement.classList.toggle('still',!MO);$('#mot').textContent='Chuyển động: '+(MO?'bật':'tắt');$('#snd').textContent='Âm thanh: '+(SN?'bật':'tắt')};
+const tone=(f,t,d,v=.05,type='sine',to)=>{if(!SN)return;try{AC??=new AudioContext();AC.resume();const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,n);if(to)o.frequency.linearRampToValueAtTime(to,n+d);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g).connect(AC.destination);o.start(n);o.stop(n+d)}catch(e){}};
+const sfx={bell(){for(let i=0;i<14;i++)tone(i%2?1040:880,i*.1,.12,.04,'square')},step(n){for(let i=0;i<n;i++)tone(150,i*.19,.06,.07,'triangle',70)},cough(){for(const t of[0,.25,.6])tone(210,t,.16,.09,'sawtooth',90)},boom(){tone(120,0,.5,.16,'triangle',38)},good(){[523,659,784].forEach((f,i)=>tone(f,i*.1,.25,.06))},bad(){tone(300,0,.4,.06,'triangle',140)},tap(){tone(620,0,.07,.04)},phone(){for(let i=0;i<4;i++)tone(440,i*.3,.2,.05)},siren(){for(let i=0;i<4;i++){tone(560,i*.7,.36,.05,'triangle',860);tone(860,i*.7+.35,.36,.05,'triangle',560)}},win(){[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,i*.13,.3,.06))}};
+const wait=ms=>new Promise(r=>setTimeout(r,MO?ms:0)),el=id=>$(`#stage [data-p="${id}"]`),svg=()=>$('#stage svg');
+const NS='http://www.w3.org/2000/svg',add=(html,to=svg())=>{const g=document.createElementNS(NS,'g');g.setAttribute('pointer-events','none');g.innerHTML=html;to.append(g);return g};
+const pan=x=>{const b=$('#stage');b.scrollTo({left:x/1000*b.scrollWidth-b.clientWidth/2,behavior:MO?'smooth':'auto'})};
+async function go(id,x,y,ms=800,o={}){const e=el(id);if(!e||!MO)return;const t=[x-e.dataset.x,y-e.dataset.y],f=e._t||[0,0];e._t=t;if(id==='me')pan(x);e.classList.add('walk');if(id==='me')sfx.step(ms/190|0);
+ const a=e.animate([{transform:`translate(${f[0]}px,${f[1]}px)`,opacity:1},{opacity:1,offset:.8},{transform:`translate(${t[0]}px,${t[1]}px)`,opacity:o.out?0:1}],{duration:ms,fill:'forwards',easing:'ease-in-out'});await a.finished.catch(()=>{});e.classList.remove('walk')}
+const cls=(id,c,ms=1000)=>{const e=el(id);if(e&&MO){e.classList.add(c);setTimeout(()=>e.classList.remove(c),ms)}};
+const hop=(...a)=>a.forEach(i=>cls(i,'hop')),cough=(...a)=>{sfx.cough();a.forEach(i=>cls(i,'cough',1900))};
+function say(x,y,t,ms=1300){if(!MO)return;const w=t.length*11+34;x=Math.max(w/2+8,Math.min(992-w/2,x));const g=add(`<rect x="${x-w/2}" y="${y-44}" width="${w}" height="42" rx="14" fill="#fff" stroke="#12302f" stroke-width="3"/><path d="M${x-9} ${y-4}l9 15 9-15z" fill="#fff" stroke="#12302f" stroke-width="3"/><rect x="${x-13}" y="${y-9}" width="26" height="5" fill="#fff"/><text x="${x}" y="${y-16}" font-size="20" text-anchor="middle" fill="#12302f">${t}</text>`);g.classList.add('say');g.style.cssText='transform-box:fill-box;transform-origin:50% 100%';g.animate([{transform:'scale(0)'},{transform:'scale(1.12)',offset:.7},{transform:'none'}],{duration:260});setTimeout(()=>g.remove(),ms)}
+const at=(id,t,ms)=>{const e=el(id);if(!e)return;const p=e._t||[0,0];say(+e.dataset.x+p[0],+e.dataset.y+p[1]-178*e.dataset.s,t,ms)};
+function burst(x,y,n=9,c=['#3f4148','#55575f','#6d7078'],R=230){if(!MO)return;sfx.boom();for(let i=0;i<n;i++){const g=add(`<circle cx="${x}" cy="${y}" r="${34+i%4*12}" fill="${c[i%c.length]}"/>`);g.style.cssText='transform-box:fill-box;transform-origin:50% 50%';const a=i/n*6.28;g.animate([{transform:'scale(.1)',opacity:.95},{transform:`translate(${Math.cos(a)*R}px,${Math.sin(a)*R*.55-60}px) scale(2.3)`,opacity:.4}],{duration:1500+i*60,easing:'cubic-bezier(.1,.7,.3,1)',fill:'forwards'})}document.querySelectorAll('.stage .say').forEach(e=>svg().append(e))}
+const shake=()=>MO&&svg().animate([0,-9,8,-6,5,0].map(x=>({transform:`translate(${x}px,${-x/2}px)`})),{duration:420});
+const glide=(q,x,y,ms,e='ease-in-out')=>{const n=typeof q==='string'?$(q):q;return n&&MO?n.animate([{},{transform:`translate(${x}px,${y}px)`}],{duration:ms,fill:'forwards',easing:e}).finished.catch(()=>{}):0};
+const ring=()=>{sfx.bell();$('#stage [data-o=alarm] g')?.classList.add('ringing');if(MO)add('<rect class="bell" width="1000" height="560" fill="#d92f25"/>')};
+const evac=async()=>{const l=['co','c1','c2','f1','f2','me'];await Promise.all(l.map(async(i,k)=>{await wait(k*260);await go(i,85,425,1300,{out:1})}))};
+const hurt=async(...a)=>{cough(...a);at(a[0],'Khụ khụ!');await wait(1200)};
+const FILM={
+ async alarm(){await go('me',400,452,1100);ring();at('me','RENG! RENG!',1500);hop('co','f1','f2');await wait(1500)},
+ async tell(){await go('me',330,452,1200);at('me','Cô ơi, kho có khói!',1500);await wait(1300);hop('co');at('co','Cả lớp ra ngoài!',1500);ring();await wait(1400)},
+ async open(){await go('me',736,452,700);burst(736,300,14);shake();await hurt('me')},
+ async film(){at('me','Đang quay...',1300);await wait(1300);burst(736,250,8);await wait(500);burst(600,200,8);await hurt('me','f2','f1')},
+ async call0(){sfx.phone();at('me','A lô, 114 ạ?',1500);await wait(1200);burst(720,250,10);at('f1','Khói ở đâu thế?',1400);await hurt('me')},
+ async peek(){at('me','Lại xem đi!',900);await wait(700);await Promise.all([go('me',770,470,800),go('f2',690,500,900),go('f1',610,520,900)]);burst(736,330,13);shake();await hurt('me','f1','f2')},
+ async alone(){await go('me',85,425,1700,{out:1});at('f1','Minh đi đâu vậy?',1500);burst(736,260,7);await wait(1400)},
+ async lift(){await go('me',585,440,500);glide('#l1',-44,0,500);await glide('#l2',44,0,500);await go('me',585,410,350,{out:1});if(MO){for(const[i,x]of[['#l1',-44],['#l2',44]])$(i).animate([{transform:`translate(${x}px)`},{transform:'none'}],{duration:450,fill:'forwards'});await wait(550);$('#l1').animate([{opacity:1},{opacity:.4},{opacity:1}],{duration:250,iterations:5});shake();sfx.boom();say(585,200,'Kẹt rồi!',1500);await wait(600);shake();await wait(900)}},
+ async wc(){await go('me',448,430,800,{out:1});burst(448,380,9,undefined,110);sfx.cough();say(448,200,'Khụ khụ! Không có lối ra!',1700);await wait(1700)},
+ async stairs(){at('co','Theo cô, đi thành hàng!',1400);await wait(700);await evac()},
+ async ask(){at('me','Đi lối nào ạ?',1100);await wait(1100);at('co','Lối này không có khói!',1500);await wait(900);await evac()},
+ async smokeway(){await go('me',906,440,1000);burst(906,300,13);await hurt('me');await go('me',780,500,500)},
+ async wait(){at('f1','Đi đâu bây giờ?',1300);await wait(900);at('me','Mình không biết...',1300);burst(736,250,9);await wait(1500)},
+ async fight(){await go('me',736,452,600);burst(736,300,12,['#ff7a2f','#ffc23d','#55575f'],170);shake();await go('me',610,530,300);at('me','Nóng quá!',1200);await wait(1200)},
+ async film2(){await go('me',550,546,700);shake();sfx.boom();hop('f2');at('f2','Ối!',1200);await wait(1200)},
+ async low(){const e=el('me');e?.querySelector('.hp').animate([{},{transform:'translateY(16px) rotate(11deg)'}],{duration:400,fill:'forwards'});at('me','Cúi thấp xuống!',1500);if(MO)burst(180,40,7);await wait(1600)},
+ async kid(){await go('me',378,384,600);at('me','Đi cùng nhau nhé!',1300);await wait(1100);hop('kid');await Promise.all([go('me',436,410,600),go('kid',376,378,700)])},
+ async bag(){await go('me',130,262,1300);burst(80,120,14);shake();await hurt('me')},
+ async push(){await go('me',576,462,450);shake();sfx.boom();at('q1','Ối! Đừng đẩy!',1500);['q1','q2','q3'].forEach((q,i)=>MO&&el(q).querySelector('.hp').animate([{},{transform:'translate(26px,8px) rotate(24deg)'},{}],{duration:900,delay:i*130}));await wait(1500)},
+ async gather(){await go('me',420,430,700);await go('me',848,474,1400);hop('p3');sfx.good();await wait(300)},
+ async report(){await go('me',400,528,900);at('me','Cô ơi, thiếu bạn Nam!',1500);await wait(1400);hop('co');at('co','Cô báo cứu hỏa ngay!',1500);await wait(1400);},
+ async back(){await go('me',206,366,900,{out:1});burst(206,310,12,undefined,130);shake();sfx.cough();at('co','Minh! Đừng vào!',1600);await wait(1700)},
+ async home(){await go('me',925,392,1700,{out:1});at('co','Minh đâu rồi?',1500);await wait(1500)},
+ async near(){await go('me',366,420,800);if(MO){const g=add('<path d="M340 130l22-14 8 30zM378 120l20 10-16 20z" fill="#dff4fa" stroke="#5f9db0" stroke-width="3"/>');await g.animate([{},{transform:'translateY(225px)'}],{duration:480,easing:'ease-in',fill:'forwards'}).finished}tone(2100,0,.2,.06);tone(2700,.06,.25,.05);shake();await go('me',300,520,260);at('me','Suýt nữa thì...',1200);await wait(1200)},
+ async ring(){sfx.phone();at('me','Tút... tút...',1300);await wait(1300)},
+ async rescue(){if(!MO){sfx.win();return}
+  at('me','Cháy ở kho tầng 3 ạ!',1600);await wait(1300);sfx.siren();pan(360);
+  const m=$('#mid'),tr=add('<rect x="1010" y="318" width="150" height="82" rx="8" fill="#d92f25"/><path d="M1012 400v-62l-52 0q-22 8-26 36v26z" fill="#b9221a"/><path d="M1000 346h-36q-12 6-15 24h51z" fill="#cfeef7"/><rect x="1020" y="302" width="150" height="10" fill="#d5dade"/><rect x="1020" y="336" width="130" height="12" fill="#fff"/><text x="1085" y="382" font-size="26" text-anchor="middle" fill="#fff">114</text><rect class="blink" x="966" y="326" width="30" height="12" rx="4" fill="#2aa7ff"/><circle cx="972" cy="402" r="19" fill="#1d2329"/><circle cx="1050" cy="402" r="19" fill="#1d2329"/><circle cx="1118" cy="402" r="19" fill="#1d2329"/>',m);
+  await glide(tr,-650,0,1900,'cubic-bezier(.2,.7,.3,1)');
+  const jet=add('<path class="jet" d="M400 300Q440 60 366 116" fill="none" stroke="#59bdf0" stroke-width="11" stroke-linecap="round"/>',m);
+  add(person(290,436,1.05,{id:'lh',shirt:'#d9822b',pants:'#6b4a1d',scarf:0,helmet:1}),m);await wait(500);
+  await go('lh',206,366,900,{out:1});$('#stage .smoke').style.opacity=.05;$('#stage .flame')?.animate([{},{opacity:0}],{duration:900,fill:'forwards'});await wait(700);jet.remove();
+  add(person(206,372,.95,{id:'nam'}),m);await Promise.all([go('lh',270,440,1000),go('nam',350,446,1100)]);at('nam','Cảm ơn chú!',1700);await wait(900);sfx.win();hop('co','p1','p2','p3','me');say(700,250,'Hoan hô!',1700);await wait(1900)}};
+
+/* ===== CẢNH CẬN ===== */
+const wall='<rect width="1000" height="560" fill="#f7c548"/><rect y="400" width="1000" height="160" fill="#dea52f"/><path d="M0 396h1000v10H0z" fill="#b97f1c"/>';
+const arm=(x,y,c='#fff')=>`<g transform="translate(${x} ${y})"><path d="M40 60L150 330h130L110 40z" fill="${c}" stroke="#0f5c5c33" stroke-width="3"/><path d="M-4-8q14-12 26 2l28 34q36-14 58 8 16 26-8 46-34 22-60 0-18-16-14-38L-4 12q-8-12 0-20z" fill="#f3c497"/><path d="M50 30q14 8 16 24M66 24q16 8 18 24" stroke="#c98f60" stroke-width="4" fill="none"/></g>`;
+const flames=(k=1)=>[[120,560,1.1],[300,580,1.5],[500,590,1.8],[690,580,1.5],[880,560,1.2]].map(([x,y,s])=>`<g transform="translate(${x} ${y}) scale(${s*k})"><path class="flame" d="M-80 0q-20-110 30-170 0 50 26 56 0-90 50-130-6 70 34 96 14-20 10-46 44 80 20 194z" fill="#f2552c"/><path class="flame" d="M-44 0q-10-70 24-106 4 34 22 36 6-40 26-60 6 60 22 130z" fill="#ffc23d"/></g>`).join('');
+const phoneBox=c=>`<rect width="1000" height="560" fill="#0f5c5c"/><path d="M0 0h1000v240H0z" fill="#17706c"/><path d="M250 560q-20-150 70-240l60 40v200zM750 560q20-120-40-200l-50 30v170z" fill="#f3c497"/><rect x="318" y="10" width="364" height="620" rx="40" fill="#161b20"/><rect x="334" y="28" width="332" height="600" rx="26" fill="#e9f6f7"/><rect x="450" y="36" width="100" height="16" rx="8" fill="#161b20"/>${c}`;
+const flat=h=>h.replace(/class="hot"|tabindex="0"|role="button"|data-o="[^"]*"/g,'');
+Object.assign(NAME,{handle:'Mở cửa kho',away:'Lùi ra xa',cam:'Quay video',dial:'Gọi điện',pocket:'Cất điện thoại',n111:'111',n113:'113',n114:'114',n115:'115',bellbtn:'Nút chuông cứu hộ',ldoor:'Cạy cửa thang máy',sink:'Khăn và vòi nước',win:'Cửa sổ',wdoor:'Cửa ra hành lang',fwd:'Bước tiếp vào khói',turn:'Quay lại chỗ sáng',down:'Đi xuống tầng 1'});
+Object.assign(SC,{
+bell:()=>`${wall}<g class="tel"><path class="wv" d="M392 60q-46 70 0 140M352 34q-70 96 0 192M608 60q46 70 0 140M648 34q70 96 0 192" fill="none" stroke="#d92f25" stroke-width="12" stroke-linecap="round"/></g><g class="rg"><circle cx="500" cy="130" r="86" fill="#9c1d16"/><circle cx="500" cy="124" r="82" fill="#d92f25"/><circle cx="500" cy="124" r="52" fill="#ef5a4e"/><circle cx="500" cy="124" r="16" fill="#fff"/></g>
+<rect x="394" y="252" width="212" height="250" rx="22" fill="#9c1d16"/><rect x="394" y="244" width="212" height="248" rx="22" fill="#d92f25"/><text x="500" y="288" font-size="28" text-anchor="middle" fill="#fff">BÁO CHÁY</text><circle cx="500" cy="378" r="68" fill="#fff"/><circle id="knob" cx="500" cy="378" r="46" fill="#b9221a"/><text x="500" y="476" font-size="19" text-anchor="middle" fill="#fff">Nhấn khi có cháy</text>
+${person(280,640,1.9,{id:'a1',long:1})}${person(722,640,1.9,{id:'a2'})}<rect class="fla" width="1000" height="560" fill="#d92f25" opacity="0" pointer-events="none"/>`,
+co:()=>`${wall}<rect x="120" y="0" width="230" height="400" fill="#0f6f6c"/><rect x="146" y="40" width="178" height="150" fill="#8fd3ea"/><g class="smoke" style="opacity:var(--s)">${puffs([[860,60,120],[960,180,110],[720,30,90]])}</g>${person(500,850,3.7,{id:'co',shirt:'#e86f8b',pants:'#4a2d52',scarf:0,long:1})}`,
+bans:()=>`${wall}<g class="smoke" style="opacity:var(--s)">${puffs([[860,60,120],[960,180,110],[720,30,90]])}</g>${person(350,800,3.1,{id:'f1',long:1})}${person(660,820,3.2,{id:'f2'})}`,
+be:()=>`<rect width="1000" height="560" fill="#f7c548"/><path d="M0 380h340v90h330v90H0z" fill="#d8876a"/><path d="M0 380h340v90h330v90" fill="none" stroke="#8f4a37" stroke-width="8"/><g class="smoke" style="opacity:var(--s)">${puffs([[80,50,120],[230,30,100],[380,10,80]])}</g>${person(500,720,3,{id:'kid',long:1,cry:1})}`,
+cua:()=>`${wall}<rect x="280" y="-20" width="440" height="540" fill="#fff3c9"/><rect id="dr" x="304" y="0" width="392" height="520" fill="#8a4b2d"/><path d="M340 40h320v170H340zM340 250h320v230H340z" fill="#6d3820"/><rect x="380" y="60" width="240" height="56" rx="8" fill="#fff"/><text x="500" y="98" font-size="30" text-anchor="middle" fill="#12302f">Kho thiết bị</text>${puffs([[330,520,50,.8],[420,530,60,.8],[520,520,56,.8],[620,530,62,.8],[700,515,46,.75],[700,60,46,.6],[300,40,44,.6]])}${H('handle',590,220,130,150,'<rect x="640" y="250" width="26" height="90" rx="10" fill="#c9a24a"/><rect x="600" y="284" width="66" height="20" rx="10" fill="#ff8a4a"/><path class="heat" d="M610 270q-8-12 0-24M632 270q-8-12 0-24" stroke="#ff5a2a" stroke-width="5" fill="none"/>')}${H('away',160,170,116,250,'<path d="M262 295h-60v-34l-34 48 34 48v-34h60z" fill="#0c8a55"/>')}`,
+lua:()=>`<rect width="1000" height="560" fill="#3a120c"/><rect x="260" y="0" width="480" height="560" fill="#ff9a3d"/><rect x="310" y="30" width="380" height="530" fill="#ffd257"/>${flames()}${puffs([[120,60,120,.8],[320,30,110,.7],[560,20,120,.75],[800,50,130,.8],[930,180,100,.7]],'#2a2527')}`,
+dt:()=>phoneBox(`<text x="500" y="100" font-size="36" text-anchor="middle" fill="#12302f">09:42</text>${H('cam',352,140,140,170,'<rect x="367" y="150" width="110" height="110" rx="26" fill="#d92f25"/><rect x="385" y="184" width="52" height="42" rx="8" fill="#fff"/><path d="M441 198l20-12v38l-20-12z" fill="#fff"/><text x="422" y="292" font-size="21" text-anchor="middle" fill="#12302f">Quay video</text>')}${H('dial',508,140,140,170,'<rect x="523" y="150" width="110" height="110" rx="26" fill="#0c8a55"/><path d="M553 172l16 6 4 20-10 8q6 14 20 20l8-10 20 4 5 17q0 10-20 13-46-6-56-58 1-18 13-20z" fill="#fff"/><text x="578" y="292" font-size="21" text-anchor="middle" fill="#12302f">Gọi điện</text>')}${H('pocket',370,350,260,70,'<rect x="380" y="358" width="240" height="54" rx="27" fill="#12302f"/><text x="500" y="393" font-size="22" text-anchor="middle" fill="#fff">Cất điện thoại</text>')}`),
+quay:()=>`<rect width="1000" height="560" fill="#12181c"/><svg x="60" y="30" width="880" height="493" viewBox="0 0 1000 560" pointer-events="none">${flat(SC.hall())}</svg><rect x="60" y="30" width="880" height="493" rx="10" fill="none" stroke="#000" stroke-width="12"/><circle class="blink" cx="190" cy="80" r="13" fill="#ff3b30"/><text x="212" y="89" font-size="28" fill="#fff" stroke="#000" stroke-width="5" paint-order="stroke" id="rec">00:00</text>`,
+so:()=>phoneBox(`<text x="500" y="92" font-size="27" text-anchor="middle" fill="#12302f">Gọi số nào?</text>${[[111,'Trẻ em',352,112,'#7a5bb5'],[113,'Công an',508,112,'#2a7fb8'],[114,'Cứu hỏa',352,276,'#d92f25'],[115,'Cấp cứu',508,276,'#0c8a55']].map(([n,l,x,y,c])=>H('n'+n,x,y,140,154,`<rect x="${x+4}" y="${y+4}" width="132" height="146" rx="24" fill="${c}"/><text x="${x+70}" y="${y+80}" font-size="48" text-anchor="middle" fill="#fff">${n}</text><text x="${x+70}" y="${y+118}" font-size="21" text-anchor="middle" fill="#fff">${l}</text>`)).join('')}`),
+nghe:()=>phoneBox(`<circle class="pulse" cx="500" cy="230" r="110" fill="#d92f2533"/><circle cx="500" cy="230" r="92" fill="#d92f25"/><svg x="408" y="138" width="184" height="184" viewBox="-46 -190 92 92"><circle cx="0" cy="-144" r="46" fill="#ffd9a8"/>${person(0,0,1,{id:'op',shirt:'#d9822b',scarf:0,helmet:1})}</svg><text x="500" y="96" font-size="34" text-anchor="middle" fill="#12302f">114</text><text x="500" y="380" font-size="22" text-anchor="middle" fill="#12302f">Đang trong cuộc gọi</text>${[0,1,2,3,4,5,6].map(i=>`<rect class="eq" style="animation-delay:-${i*.17}s" x="${422+i*24}" y="400" width="12" height="54" rx="6" fill="#0c8a55"/>`).join('')}`),
+tm:()=>`<rect width="1000" height="560" fill="#7d878e"/><path d="M0 0h1000l-160 60H160z" fill="#dfe5e8"/><path d="M0 560h1000l-160-70H160z" fill="#4e575d"/><path d="M160 60h680v430H160z" fill="#a7b1b7"/><rect id="l1" x="270" y="90" width="190" height="400" fill="#cdd5d9"/><rect id="l2" x="462" y="90" width="190" height="400" fill="#bcc6cb"/><path d="M461 90v400" stroke="#59646b" stroke-width="5"/><rect x="398" y="66" width="126" height="0" /><rect x="400" y="20" width="122" height="60" rx="8" fill="#12181c"/><text id="fl" x="461" y="64" font-size="42" text-anchor="middle" fill="#ff6a4d">3</text>
+${H('ldoor',280,110,360,370)}<rect x="690" y="130" width="120" height="300" rx="12" fill="#e6ebee"/>${[4,3,2,1].map((n,i)=>`<circle cx="750" cy="${168+i*50}" r="20" fill="#fff" stroke="#59646b" stroke-width="4"/><text x="750" y="${176+i*50}" font-size="22" text-anchor="middle" fill="#12302f">${n}</text>`).join('')}${H('bellbtn',700,352,100,74,'<circle cx="750" cy="388" r="28" fill="#f7c548" stroke="#8a5300" stroke-width="4"/><path d="M738 396q3-3 3-14 1-10 9-10t9 10q0 11 3 14zM746 400h8" fill="#12302f" stroke="#12302f" stroke-width="3"/>')}<rect id="dark" width="1000" height="560" fill="#05090b" opacity="0" pointer-events="none"/>`,
+vs:()=>`<rect width="1000" height="560" fill="#b9dfe6"/>${[...Array(12)].map((_,i)=>`<path d="M${i*90} 0v440M0 ${i*44}h1000" stroke="#94c6d0" stroke-width="3"/>`).join('')}<rect y="440" width="1000" height="120" fill="#6f98a5"/>
+${H('win',392,50,216,216,'<rect x="400" y="58" width="200" height="200" fill="#fff"/><rect x="412" y="70" width="176" height="176" fill="#8fd3ea"/><path d="M412 200q50-40 90-10t86-16v72H412z" fill="#57ad72"/><path d="M500 70v176M412 158h176" stroke="#fff" stroke-width="8"/>')}
+${H('sink',160,190,210,230,'<rect x="196" y="190" width="130" height="90" rx="8" fill="#e8f6fa" stroke="#fff" stroke-width="7"/><path d="M180 320h166q0 60-50 66h-66q-50-6-50-66z" fill="#fff"/><path d="M256 320v-26h28v12" stroke="#7d878e" stroke-width="10" fill="none"/>'+(G.F.cloth?'':'<path d="M330 296h34v86q-18 10-34 0z" fill="#e2572c"/>')+'<rect x="244" y="386" width="36" height="60" fill="#dcebef"/>')}
+${H('wdoor',640,70,200,420,'<rect x="652" y="80" width="176" height="400" fill="#5b8fa8"/><path d="M676 110h128v140H676zM676 280h128v160H676z" fill="#0002"/><circle cx="676" cy="272" r="9" fill="#f7c548"/>'+(G.F.cloth?'<path d="M644 470q46-18 98 0t98-2v22H644z" fill="#e2572c"/>':puffs([[660,478,34,.75],[720,486,44,.75],[790,480,40,.75],[620,450,36,.55],[700,430,44,.5]])))}
+<g class="smoke" pointer-events="none" style="opacity:${G.F.cloth?.2:.75}">${puffs([[760,40,80],[880,80,80],[640,20,60]])}</g>${person(500,650,1.7,{id:'me',tag:'Em'})}`,
+mu:()=>`<rect width="1000" height="560" fill="#2b3236"/>${[0,1,2,3,4,5].map(i=>`<path d="M${330-i*46} ${230+i*62}h${340+i*92}v30H${330-i*46}z" fill="#59635f"/>`).join('')}${puffs([[500,120,170,.9],[720,220,170,.85],[340,160,130,.7],[640,420,160,.75],[880,380,150,.85],[900,90,140,.9],[480,330,120,.6]],'#454b50')}${H('turn',150,130,200,330,'<path d="M170 150h150v290H170z" fill="#f7c548"/><rect x="186" y="170" width="118" height="42" rx="6" fill="#0c8a55"/><text x="245" y="199" font-size="22" text-anchor="middle" fill="#fff">LỐI RA</text><path d="M290 310h-60v-26l-38 44 38 44v-26h60z" fill="#12302f"/>')}${H('fwd',470,150,330,330,'<text x="635" y="330" font-size="60" text-anchor="middle" fill="#ffffff55">?</text>')}`,
+sanh:()=>`<rect width="1000" height="560" fill="#1f2427"/><path d="M400 80h200v300H400z" fill="#ff8a3d55"/><path d="M0 560L400 380h200l400 180z" fill="#3b3230"/><g class="smoke">${puffs([[200,120,170,.85],[480,90,150,.8],[760,140,180,.85],[320,330,140,.6],[700,360,150,.65],[900,320,130,.8],[80,340,130,.8]],'#4a4f54')}</g>${person(500,600,1.7,{id:'me',tag:'Em'})}`,
+pho:()=>`<rect width="1000" height="560" fill="#9fdcf0"/><rect x="0" y="150" width="1000" height="230" fill="#f7c548"/><path d="M0 144h1000v14H0z" fill="#b8442e"/><rect x="190" y="110" width="250" height="270" fill="#0f5c5c"/><path d="M215 170v210M250 170v210M285 170v210M340 170v210M375 170v210M410 170v210" stroke="#f7c548" stroke-width="8"/><rect x="180" y="80" width="270" height="52" rx="6" fill="#b8442e"/><text x="315" y="115" font-size="26" text-anchor="middle" fill="#fff">CỔNG TRƯỜNG</text><rect y="380" width="1000" height="80" fill="#cdbf9b"/><rect y="460" width="1000" height="100" fill="#33484d"/><path d="M0 512h1000" stroke="#fff" stroke-width="7" stroke-dasharray="60 44"/><g class="smoke">${puffs([[90,40,60,.6],[160,10,70,.5],[40,90,50,.6]])}</g>${person(320,440,1.3,{id:'me',tag:'Em'})}`
+});
+/* ===== KỊCH BẢN RẼ NHÁNH =====
+ Mỗi màn: art, who, text, film (hoạt cảnh), on (chạm vào đồ vật), opts (câu nói/hành động), next (tự diễn tiếp), end (kết thúc) */
+const back=()=>G.F.alarm?'evac':'hall',F_=(o,to)=>()=>{Object.assign(G.F,o);return to};
+const N={
+hall:{art:'hall',text:()=>G.F.smoke>1?'Khói đã dày hơn. Các bạn vẫn đang cười nói, chưa ai để ý. Em làm gì?':'Giờ ra chơi. Em ngửi thấy mùi khét. Khói đang len ra từ cuối hành lang mà chưa ai để ý. Em làm gì?',
+ film:async()=>{if(G.stack.length)return;const e=el('me');if(!e||!MO)return;e._t=[290,0];await go('me',642,548,1100);at('me','Mùi gì khét thế nhỉ?',1800)},
+ on:{alarm:'bell',teacher:'co1',store:'cua',phone:'dt',friends:'bans',exit:'mot',lift:'tm',wc:'vs',stair2:'mu'}},
+bell:{art:'bell',text:()=>G.F.told?'Cô Lan nhấn nút. Chuông reo vang khắp trường. Tất cả các lớp đều nghe thấy!':G.F.shout?'Tiếng hô của em làm một thầy giáo chạy ra nhấn nút. Chuông reo vang khắp trường!':'Em nhấn mạnh nút báo cháy. Chuông reo vang khắp trường. Tất cả các lớp đều nghe thấy!',
+ film:async()=>{const h=MO&&add(arm(900,640,G.F.told?'#e86f8b':G.F.shout?'#7fb0d8':'#fff'));if(h){await glide(h,-390,-255,750);$('#knob')?.setAttribute('r',38);await wait(180)}svg()?.classList.add('on');loop(sfx.bell,1700);if(h)glide(h,0,60,700).then?.(()=>h.remove());for(const[x,y]of[[250,70],[750,60],[245,200]]){say(x,y,'RENG!!!',1500);await wait(330)}hop('a1','a2');at('a1','Cháy! Ra ngoài thôi!',1900);await wait(1500)},next:()=>G.F.shout?'stair':'evac',nextL:'Tiếp tục',set:{alarm:1}},
+co1:{art:'co',who:'Cô Lan',text:'"Minh à, có chuyện gì thế em?"',film:async()=>{hop('co');await wait(300)},opts:[['"Cô ơi, kho thiết bị đang có khói!"',F_({told:1},'bell')],['"Dạ... không có gì ạ." (sợ báo nhầm)','imlang']]},
+imlang:{art:'hall',text:'Em quay đi. Năm phút sau, khói tràn ngập hành lang. Lúc đó mọi người mới hốt hoảng chạy ra.',set:{smoke:5},film:async()=>{burst(736,260,14);await wait(700);burst(560,240,12);at('f1','Khói! Khói kìa!',1500);cough('me','f1','f2');await wait(1700)},end:'imlang'},
+cua:{art:'cua',text:'Em đứng trước cửa kho. Khói đùn ra dưới khe cửa, tay nắm nóng rát.',on:{handle:'lua',away:()=>{G.F.smoke+=.7;return back()}}},
+lua:{art:'lua',text:'Cánh cửa vừa hé, không khí ùa vào. Lửa bùng lên, khói đen tràn ra hành lang!',film:async()=>{shake();sfx.boom();await wait(500);shake();sfx.boom();say(500,150,'Nóng quá!',1500);await wait(1700)},end:'lua'},
+bans:{art:'bans',who:'Hai bạn cùng lớp',text:'"Ê Minh, kho đang cháy hay sao ấy. Lại xem đi!"',film:async()=>{hop('f1');await wait(300)},opts:[['"Ừ, lại xem thử!"','toma'],['"Không! Phải báo cho mọi người trước đã!"','bell']]},
+toma:{art:'hall',text:'Ba bạn tiến lại gần kho. Khói bất ngờ phụt ra ngay trước mặt.',film:()=>FILM.peek(),end:'toma'},
+dt:{art:'dt',text:'Em rút điện thoại ra. Em định làm gì với nó?',on:{cam:'quay',dial:'so1',pocket:()=>{G.F.smoke+=.5;return back()}}},
+quay:{art:'quay',text:'Em mải mê quay. Qua màn hình, em không nhận ra khói đã đến sát mình.',film:async()=>{for(let i=1;i<=20;i++){const r=$('#rec');if(!r)return;r.textContent='00:'+String(i).padStart(2,'0');if(i===6)burst(740,230,9);if(i===12)burst(560,250,10);if(i===17){burst(400,300,12);sfx.cough()}await wait(130)}say(500,300,'Khụ khụ!',1300);await wait(1200)},end:'quay'},
+so1:{art:'so',text:'Khói đang tới gần. Em bấm số nào?',on:{n111:'goi1',n113:'goi1',n114:'goi1',n115:'goi1'}},
+goi1:{art:'nghe',text:'Em cố nói thật nhanh, nhưng khói đã trùm tới. Em ho không nói nổi, còn các bạn phía sau vẫn chưa biết gì.',film:async()=>{sfx.phone();await wait(1200);burst(250,200,9);await wait(500);burst(760,240,9);sfx.cough();say(500,120,'Alô? Em còn đó không?',1700);await wait(1700)},end:'goi1'},
+mot:{art:'stair',set:{solo:1},text:'Cầu thang vắng tanh. Phía sau em, cả tầng 3 vẫn cười nói, chưa ai biết có cháy.',film:async()=>{const e=el('me');if(!e||!MO)return;e._t=[-250,-150];await go('me',436,410,1000)},opts:[['Vừa xuống vừa hô "Cháy! Cháy!" và đập cửa từng lớp',F_({shout:1,solo:0},'bell')],['Im lặng chạy thẳng xuống sân','motsan']]},
+motsan:{art:'yard',text:'Em ra tới sân an toàn. Vài phút sau, khói mới làm mọi người nhận ra. Cả trường chen nhau chạy ra trong hoảng loạn.',set:{smoke:4},film:async()=>{const e=el('me');if(e&&MO){e._t=[-44,-168];await go('me',250,540,900)}burst(350,80,10);say(207,250,'Cháy! Chạy đi!',1700);shake();await wait(1600)},end:'mot'},
+tm:{art:'tm',text:'Cửa thang máy khép lại. Đi được nửa tầng, đèn chớp tắt rồi thang khựng lại. Khói bắt đầu lọt vào.',
+ film:async()=>{tone(180,0,1.2,.04,'triangle',120);await wait(900);const f=$('#fl');if(f)f.textContent='2½';sfx.boom();shake();if(MO)$('#dark')?.animate([{opacity:0},{opacity:.85},{opacity:.1},{opacity:.8},{opacity:.42}],{duration:1100,fill:'forwards'});await wait(1100);if(MO)add(puffs([[300,40,70,.7],[460,20,80,.7],[620,40,70,.7]]));say(461,200,'Kẹt rồi!',1300);await wait(900)},on:{bellbtn:'tm2',ldoor:'tm3'}},
+tm2:{art:'tm',text:'Em nhấn nút chuông cứu hộ và ngồi thấp xuống sàn. Rất lâu sau, lính cứu hỏa mới cạy được cửa.',film:async()=>{loop(()=>tone(900,0,.3,.05),700);say(750,340,'Có ai không ạ?',1600);await wait(2000);sfx.boom();shake();glide('#l1',-120,0,900);await glide('#l2',120,0,900);add(person(461,540,1.7,{id:'lh',shirt:'#d9822b',pants:'#6b4a1d',scarf:0,helmet:1}));at('lh','Chú đây rồi!',1500);await wait(1400)},end:'tm'},
+tm3:{art:'tm',text:'Em cố cạy cửa nhưng vô ích, chỉ thêm mệt và hít thêm khói. Mãi sau lính cứu hỏa mới tìm ra em.',film:async()=>{for(let i=0;i<3;i++){shake();sfx.boom();await wait(500)}sfx.cough();glide('#l1',-120,0,900);await glide('#l2',120,0,900);add(person(461,540,1.7,{id:'lh',shirt:'#d9822b',pants:'#6b4a1d',scarf:0,helmet:1}));at('lh','Bám vào chú!',1500);await wait(1400)},end:'tm'},
+vs:{art:'vs',text:()=>G.F.cloth?'Khăn ướt chặn bớt khói ở khe cửa. Nhưng em vẫn bị kẹt trong phòng kín này.':'Em chốt cửa nhà vệ sinh. Khói vẫn len qua khe cửa, và trong này không có lối ra nào khác.',film:async()=>{if(!G.F.cloth){sfx.cough();cough('me')}else sfx.good();await wait(700)},on:{sink:F_({cloth:1},'vs'),win:'vs2',wdoor:'vs3'}},
+vs2:{art:'vs',text:()=>'Em mở cửa sổ, vẫy tay và gọi to. '+(G.F.cloth?'Nhờ chặn được khe cửa, em còn đủ sức chờ thang cứu hộ.':'Khói vào ngày càng nhiều. May mà thang cứu hộ đến kịp.'),film:async()=>{await go('me',640,610,500);at('me','Cứu với! Tầng 3 ạ!',1700);hop('me');await wait(1800);sfx.siren();if(MO){const l=add('<path d="M470 246V76M530 246V76M470 100h60M470 145h60M470 190h60M470 230h60" stroke="#d92f25" stroke-width="12"/>');l.animate([{opacity:0,transform:'translateY(40px)'},{opacity:1,transform:'none'}],{duration:900})}await wait(1500)},end:'vs'},
+vs3:{art:'hall',set:{smoke:5},text:'Em mở cửa chạy ra. Hành lang giờ mù mịt khói, em không còn thấy lối nào.',film:async()=>{const e=el('me');if(e&&MO)e._t=[-190,-110];burst(500,250,14);await wait(400);burst(700,300,12);cough('me');at('me','Khụ khụ!',1500);await wait(1700)},end:'mu'},
+mu:{art:'mu',text:'Lối này gần hơn, nhưng khói che kín bậc thang. Mắt em cay xè, chỉ còn ánh sáng phía sau lưng.',film:async()=>{sfx.cough();await wait(700)},on:{turn:()=>{G.F.smoke+=.7;return back()},fwd:'mu2'}},
+mu2:{art:'mu',text:'Em bước hụt trong bóng tối, đầu óc quay cuồng rồi ngồi sụp xuống.',film:async()=>{burst(600,250,14);sfx.cough();shake();await wait(900);if(MO)add('<rect width="1000" height="560" fill="#05090b"/>').animate([{opacity:0},{opacity:.8}],{duration:1400,fill:'forwards'});await wait(1600)},end:'mu'},
+evac:{art:'hall',pan:330,text:'Chuông vẫn reo. Cô Lan dẫn cả lớp ra hành lang. Em đi lối nào?',film:async()=>{at('co','Bình tĩnh, theo cô!',1700);sfx.bell();hop('c1','c2');await wait(600)},
+ on:{exit:'xuong',teacher:'xuong',stair2:'mu',lift:'tm',wc:'vs',phone:'dt',store:'cua'}},
+xuong:{art:'hall',text:'Lối này không có khói. Cả lớp đi theo cô thành hàng, không ai chen lấn.',film:()=>FILM.stairs(),next:'stair',nextL:'Đi xuống cầu thang'},
+stair:{art:'stair',text:()=>G.F.kid?'Em nhỏ đã nắm chặt tay em. Khói đang lan xuống. Giờ thì sao?':'Hàng người đang xuống. Khói lan ở phía trên. Một em lớp 6 đứng khóc không đi nổi. Cặp của em còn ở tầng trên. Em làm gì?',film:async()=>{if(G.F.kid&&!G.F.k1){G.F.k1=1;hop('kid');await wait(400)}else if(!G.F.kid&&MO){const e=el('me');e._t=[-250,-150];await go('me',436,410,900)}},on:{kid:()=>G.F.kid?'down':'be1',bag:'cap',crowd:'chen',me:'down',down:'down'}},
+be1:{art:'be',who:'Em lớp 6',text:'"Hu hu... em sợ lắm... em không đi được đâu..."',opts:[['"Nắm tay mình nhé, mình đi cùng nhau."',F_({kid:1},'stair')],['"Đừng khóc nữa, đi nhanh lên!"','be2'],['Bỏ qua, đi tiếp một mình','stair']]},
+be2:{art:'be',who:'Em lớp 6',text:'Em nhỏ càng khóc to hơn và đứng chôn chân tại chỗ.',film:async()=>{shake();cough('kid');await wait(500)},opts:[['Nói nhẹ nhàng: "Không sao, có mình đây. Nắm tay mình nhé."',F_({kid:1},'stair')],['Bỏ đi','stair']]},
+cap:{art:'stair',text:'Em chạy ngược dòng người lên lấy cặp. Khói ập xuống đúng lúc em với tay tới.',film:()=>FILM.bag(),end:'cap'},
+chen:{art:'stair',text:'Em chen lên. Một bạn mất thăng bằng, cả hàng ngã theo.',film:()=>FILM.push(),end:'chen'},
+down:{art:'stair',set:{low:1},text:'Em cúi thấp, che mũi miệng, tay bám lan can và đi chắc từng bậc.',film:async()=>{at('me','Cúi thấp nhé!',1300);await wait(1100);const l=['q3','q2','q1','me',...(G.F.kid?['kid']:[])];await Promise.all(l.map(async(i,k)=>{await wait(k*170);await go(i,+el(i)?.dataset.x+420,500,1500,{out:1})}))},next:'yard',nextL:'Ra sân trường'},
+yard:{art:'yard',text:'Em đã ra tới sân. Lớp đang tập trung. Em chợt nhận ra bạn Nam chưa có mặt. Em làm gì?',film:async()=>{const e=el('me');if(e&&MO){e._t=[-44,-168];await go('me',250,540,900)}at('me','Nam đâu rồi?',1600)},on:{door:'sanh',gate:'pho',under:'kinh',point:'tap',teacher:'co2'}},
+tap:{art:'yard',text:'Em chạy tới điểm tập kết. Cô Lan bắt đầu điểm danh.',film:()=>FILM.gather(),set:{},next:F_({gather:1},'co2'),nextL:'Tới lượt em'},
+co2:{art:'co',who:'Cô Lan',text:'"Minh đây rồi! Lớp mình đủ chưa các em?"',set:{smoke:1},opts:[['"Thiếu bạn Nam ạ! Em thấy bạn lần cuối gần thư viện."','co3'],['"Thiếu Nam ạ, để em chạy vào tìm!"','co4']]},
+co4:{art:'co',who:'Cô Lan',text:'"Dừng lại! Em vào là có thêm một người gặp nguy hiểm. Lính cứu hỏa có mặt nạ, họ sẽ tìm Nam. Bạn ấy ở đâu lần cuối?"',film:async()=>{hop('co');shake();await wait(400)},opts:[['"Dạ, gần thư viện tầng 2 ạ."','co3'],['Giật tay ra, vẫn chạy vào','sanh']]},
+co3:{art:'co',who:'Cô Lan',text:'"Tốt lắm, thông tin này rất quan trọng. Cô phải giữ các bạn ở đây. Em gọi cứu hỏa giúp cô nhé!"',next:'so2',nextL:'Lấy điện thoại ra gọi'},
+so2:{art:'so',text:()=>G.F.bad?`Người trực ở ${G.F.bad} nói: "Cháy thì em gọi 114 nhé!" Em mất thêm một phút.`:'Đây là cuộc gọi mô phỏng. Em bấm số nào?',on:{n111:F_({bad:111},'so2'),n113:F_({bad:113},'so2'),n115:F_({bad:115},'so2'),n114:'g1'}},
+g1:{art:'nghe',who:'Tổng đài 114',text:'"Cứu hỏa 114 xin nghe. Em đang ở đâu?"',film:async()=>{sfx.phone();await wait(1200)},opts:[['Đọc tên trường, số nhà, tên đường, phường','g2'],['"Nhanh lên, em sợ quá!"','g1b']]},
+g1b:{art:'nghe',who:'Tổng đài 114',text:'"Em bình tĩnh, hít sâu nào. Chú cần địa chỉ thì xe mới tới được. Em đang ở đâu?"',opts:[['Đọc tên trường, số nhà, tên đường, phường','g2']]},
+g2:{art:'nghe',who:'Tổng đài 114',text:'"Chú nghe rõ. Chuyện gì đang xảy ra?"',opts:[['"Cháy ở kho thiết bị tầng 3, nhiều khói ạ."','g3'],['"Chắc bạn nào nghịch lửa đấy ạ!"','g2b']]},
+g2b:{art:'nghe',who:'Tổng đài 114',text:'"Nguyên nhân để sau em nhé. Cháy ở tầng mấy, có nhiều khói không?"',opts:[['"Ở kho thiết bị tầng 3, nhiều khói ạ."','g3']]},
+g3:{art:'nghe',who:'Tổng đài 114',text:'"Có ai còn ở bên trong không?"',opts:[['"Còn bạn Nam, lần cuối ở gần thư viện tầng 2."','g4'],['"Em không biết..."','g3b']]},
+g3b:{art:'nghe',who:'Tổng đài 114',text:'"Em nhớ lại xem, lúc điểm danh lớp có thiếu ai không?"',opts:[['"Dạ thiếu bạn Nam, lần cuối ở gần thư viện tầng 2."','g4']]},
+g4:{art:'nghe',who:'Tổng đài 114',text:'"Xe đang tới. Em giữ máy, đứng ở chỗ an toàn nhé."',opts:[['"Vâng, em giữ máy ạ."','cuu'],['Cúp máy luôn','g4b']]},
+g4b:{art:'nghe',who:'Tổng đài 114',text:'Điện thoại lại reo. "Chú đây, em đừng cúp máy khi chú chưa bảo nhé, xe có thể cần hỏi thêm đường."',film:async()=>{sfx.phone();await wait(900)},opts:[['"Vâng ạ!"','cuu']]},
+cuu:{art:'yard',set:{gather:1,calling:1},text:()=>'Xe cứu hỏa đến. Lính cứu hỏa đi thẳng tới thư viện và đưa Nam ra an toàn.'+(G.F.kid?'':' Họ còn tìm thấy một em lớp 6 đang ngồi khóc trên cầu thang.'),film:()=>FILM.rescue(),end:()=>G.F.kid?'best':'sot'},
+sanh:{art:'sanh',text:'Em lao vào sảnh. Khói dày đặc, em gọi mãi không nghe Nam trả lời, rồi không thấy đường ra nữa.',film:async()=>{at('me','Nam ơi! Nam!',1400);await wait(1400);burst(500,200,14);sfx.cough();cough('me');await wait(1100);at('me','Lối ra đâu rồi?',1500);shake();await wait(1500)},end:'sanh'},
+pho:{art:'pho',text:'Em đi thẳng về nhà. Trong sân, cô điểm danh thấy thiếu cả Nam lẫn em.',film:async()=>{go('me',760,440,2300);await wait(1300);say(315,70,'Minh đâu rồi?!',1900);await wait(1800)},end:'pho'},
+kinh:{art:'yard',text:'Em đứng sát tường ngó lên. Kính cửa sổ tầng 3 vỡ vì nóng và rơi xuống.',film:()=>FILM.near(),end:'kinh'}
+};
+// mức, tên, vì sao, câu hỏi gợi mở, việc nên làm, kỹ năng, màn quay lại
+const HV=['hall','evac'];
+const E={
+best:['safe','Cả lớp đủ mặt','Em báo động sớm, chọn lối không có khói, giúp em nhỏ và gọi 114 đủ thông tin. Nhờ vậy lính cứu hỏa biết phải tìm Nam ở đâu.','Nếu nút báo cháy bị hỏng, em sẽ báo động bằng cách nào?','','help',['hall']],
+sot:['sub','Suýt quên một người','Mọi người đều an toàn, nhưng em nhỏ trên cầu thang đã phải chờ một mình trong khói. Một cái nắm tay chỉ mất vài giây.','Trên đường ra, em có thể giúp ai mà không phải quay lại?','Dắt em nhỏ đi cùng khi đang trên đường xuống','care',['stair']],
+imlang:['sub','Lời chưa kịp nói','Sợ báo nhầm là cảm giác rất bình thường. Nhưng với khói và lửa, báo nhầm vẫn tốt hơn báo muộn.','Điều gì tệ hơn: bị nói là báo nhầm, hay không ai biết có cháy?','Nói ngay với cô: "Kho thiết bị có khói!"','help',['co1']],
+lua:['danger','Cánh cửa mở nhầm','Mở cửa làm lửa có thêm không khí và bùng lên. Tay nắm nóng là dấu hiệu lửa ở ngay phía sau.','Dấu hiệu nào ở cánh cửa cho em biết không nên mở?','Lùi ra xa và nhấn nút báo cháy','risk',['cua']],
+toma:['danger','Ba người tò mò','Lại gần nguồn khói khiến cả ba hít khí độc, và vẫn chưa ai báo động cho trường.','Khi bạn rủ làm việc nguy hiểm, em có thể trả lời thế nào?','Từ chối và rủ các bạn đi báo động','risk',['bans']],
+quay:['danger','Đoạn video 20 giây','Mỗi giây đứng quay là một giây mọi người chưa được báo động, còn khói thì vẫn tiến tới em.','20 giây đó đủ để em làm việc gì có ích hơn?','Cất điện thoại, báo động rồi thoát ra','order',HV],
+goi1:['sub','Cuộc gọi trong khói','Gọi trợ giúp là đúng, nhưng chưa đúng lúc. Hãy báo động cho người xung quanh, ra chỗ an toàn rồi mới gọi.','Ai đang gặp nguy hiểm gần em nhất lúc này?','Báo động, thoát ra ngoài, rồi gọi 114','order',HV],
+mot:['sub','Thoát một mình','Em thoát ra là đúng, nhưng chỉ cần hô to hoặc nhấn chuông trên đường ra, cả trường đã có thêm nhiều phút quý giá.','Trên đường xuống, em có thể báo cho mọi người bằng cách nào?','Hô to và đập cửa các lớp trên đường xuống','help',['mot']],
+tm:['danger','Kẹt giữa hai tầng','Khi cháy, thang máy có thể mất điện, dừng giữa chừng và khói tràn vào. Vì vậy luôn dùng cầu thang bộ.','Nếu mất điện, lối nào vẫn dùng được?','Đi cầu thang bộ không có khói','risk',HV],
+vs:['sub','Ô cửa sổ nhỏ','Nhà vệ sinh là nơi kín, dễ ngạt khói. Chèn khăn ướt và gọi qua cửa sổ chỉ là cách cuối cùng khi không còn lối thoát, mà lúc đó em vẫn còn lối ra.','Lúc ở hành lang, còn lối nào không có khói?','Đi cầu thang bộ không có khói','risk',HV],
+mu:['danger','Lạc trong khói','Khói vừa che mắt vừa làm em ngạt rất nhanh. Lính cứu hỏa đã tìm thấy em, nhưng lối gần nhất chưa chắc là lối an toàn.','Hai cầu thang khác nhau ở điểm nào?','Quay lại và chọn lối không có khói','risk',HV],
+cap:['danger','Chiếc cặp','Quay ngược vào chỗ có khói vì đồ đạc là sai lầm rất nguy hiểm. Cặp sách mua lại được.','Trong cặp có gì đáng đổi lấy sự an toàn của em không?','Bỏ lại đồ đạc, đi tiếp xuống','calm',['stair']],
+chen:['danger','Cú ngã dây chuyền','Chen lấn trên cầu thang dễ gây ngã và giẫm đạp, khiến mọi người ra chậm hơn.','Nếu ai cũng chen, hàng người sẽ nhanh hơn hay chậm hơn?','Đi theo hàng, bám tay vịn','calm',['stair']],
+sanh:['danger','Người thứ hai mắc kẹt','Em muốn cứu bạn, đó là lòng tốt. Nhưng giờ lính cứu hỏa phải tìm hai người. Việc giúp Nam nhiều nhất là nói rõ bạn ở đâu.','Ai có đủ mặt nạ và thiết bị để vào trong?','Báo cô rằng thiếu Nam và chỗ gặp lần cuối','care',['yard']],
+pho:['sub','Cái tên bị thiếu','Em đã an toàn nhưng không ai biết. Người cứu hộ có thể mất thời gian đi tìm em trong tòa nhà.','Làm sao để cô biết em đã ra ngoài?','Tới điểm tập kết để cô điểm danh','help',['yard']],
+kinh:['danger','Mảnh kính vỡ','Kính và mái có thể rơi khi cháy. Đứng sát tòa nhà còn cản đường cứu hộ.','Đứng ở đâu thì vật rơi không tới được em?','Tới điểm tập kết, xa tòa nhà','risk',['yard']]
+};
+const NE=Object.keys(E).length;
+
+/* ===== MÁY CHẠY KỊCH BẢN ===== */
+let lp=0;const loop=(f,ms)=>{clearInterval(lp);f();lp=setInterval(f,ms)};
+const val=v=>typeof v==='function'?v():v;
+const start=()=>{G={node:'hall',F:{smoke:1},stack:[],trail:[],end:null}};
+const cut=()=>{T++;busy='';clearInterval(lp);$('.game').classList.remove('busy')};
+function draw(){const n=N[G.node],w=['hall','stair','yard'].includes(n.art);
+ $('#stage').innerHTML=`<svg class="${w?'':'fit'}" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid slice" role="group" style="--s:${Math.min(1,.15+G.F.smoke*.17)}">${SC[n.art]()}</svg>`;
+ document.querySelectorAll('#stage .hot').forEach(e=>{if(!n.on?.[e.dataset.o]||G.end){e.classList.remove('hot');e.removeAttribute('tabindex');e.removeAttribute('role');e.removeAttribute('data-o')}});
+ $('#gz').style.width=Math.min(100,G.F.smoke*18)+'%'}
+function cap(ready){const n=N[G.node];let h=`${n.who?`<b class="who">${n.who}</b>`:''}<p>${val(n.text)}</p>`;
+ if(ready){if(n.opts)h+=`<div class="acts">${n.opts.map((o,i)=>`<button data-c="${i}">${o[0]}</button>`).join('')}</div>`;
+  else if(n.next)h+=`<div class="acts"><button class="go" data-c="n">${n.nextL}</button></div>`;
+  else if(n.on)h+='<p class="note" id="tip">Chạm vào người hoặc đồ vật trong cảnh.</p>'}
+ $('#side').innerHTML=h}
+async function show(id,quick){const t=++T,n=N[id];clearInterval(lp);G.node=id;G.end=null;busy=1;$('.game').classList.add('busy');$('#endt').hidden=true;
+ if(n.set)Object.assign(G.F,n.set);draw();if(!quick&&$('#stage').getBoundingClientRect().top<0)$('.game').scrollIntoView({block:'start'});cap(0);
+ const w=!$('#stage svg').classList.contains('fit');if(w)pan(n.pan||+(el('me')?.dataset.x||500));
+ if(!quick)try{await n.film?.()}catch(e){console.error(e)}
+ if(t!==T)return;busy='';$('.game').classList.remove('busy');
+ if(n.end)return ending(val(n.end));cap(1);if(n.on){svg().classList.add('peek');setTimeout(()=>t===T&&svg()?.classList.remove('peek'),1500)}
+ const r=$('#side').getBoundingClientRect();if(r.bottom>innerHeight&&n.opts)$('#side').scrollIntoView({block:'end',behavior:MO?'smooth':'auto'})}
+async function pick(label,to,o){if(busy)return;busy=1;const t=++T;sfx.tap();G.stack.push({n:G.node,F:{...G.F},k:G.trail.length});G.trail.push(label);
+ if(MO){const s=svg(),e=o&&$(`#stage [data-o="${o}"] .ring`);let x=50,y=50;if(e){x=(+e.getAttribute('x')+e.getAttribute('width')/2)/10;y=(+e.getAttribute('y')+e.getAttribute('height')/2)/5.6}
+  s.style.transformOrigin=`${x}% ${y}%`;await s.animate([{transform:'none',opacity:1},{transform:`scale(${e?2.6:1.1})`,opacity:0}],{duration:e?420:200,easing:'ease-in',fill:'forwards'}).finished.catch(()=>{});if(t!==T)return}
+ show(val(to))}
+function ending(k){const e=E[k],nw=!P.ends.includes(k),good=e[0]==='safe';cut();G.end=k;
+ const gain=nw?(good?100:30):5;P.xp+=gain;P.plays++;if(nw)P.ends.push(k);
+ if(good){Object.keys(SK).forEach(s=>rec(s,1));P.done=1}else rec(e[5],0);
+ const w=[];if(good&&G.stack.every(s=>!s.bad)&&!G.bad)w.push('calm');if(good&&!G.F.bad)w.push('call');if(G.F.kid&&(good||k==='sot'))w.push('care');if(good&&P.wrong)w.push('rise');if(['best','sot'].includes(k))w.push('eye');if(P.ends.length>=8)w.push('map');
+ const nb=w.filter(b=>!P.badges.includes(b));P.badges.push(...nb);if(!good)G.bad=1;save();good?sfx.win():sfx.bad();if(good)confetti();
+ G.res={gain,nw,nb};endCard();if($('#side').getBoundingClientRect().top>innerHeight*.75||$('.scr').getBoundingClientRect().top<0)$('.game').scrollIntoView({block:'start',behavior:MO?'smooth':'auto'})}
+function endCard(){const e=E[G.end],r=G.res,good=e[0]==='safe';
+ const t=$('#endt');t.hidden=false;t.className=e[0]+'E';t.innerHTML=`<small>Kết thúc</small>${e[1]}`;
+ $('#side').innerHTML=`<p>${val(N[G.node].text)}</p><p class="lv ${e[0]}">${LV[e[0]]}. ${r.nw?'Kết thúc mới':'Kết thúc đã gặp'}, +${r.gain} điểm (${P.ends.length}/${NE} kết thúc)</p>
+ <div class="an">${AN}<div><b>Trợ lý An</b><p>${e[2]}</p><p style="margin-top:8px">${e[3]}</p></div></div>
+ ${r.nb.length?`<div class="bd">${r.nb.map(b=>badge(b,1)).join('')}</div>`:''}
+ <p class="trail"><b>Con đường em đã đi</b>${G.trail.map(x=>`<span>${x}</span>`).join('')}</p>
+ <div class="acts">${good?'':'<button class="go" data-c="re">Quay lại lúc quyết định</button>'}<button data-n="again" class="${good?'go':''}">Chơi lại từ đầu</button><button data-n="ho-so">Xem các kết thúc</button></div>
+ <details><summary>JSON mà AI sẽ trả về (dành cho người phát triển)</summary><pre id="js"></pre></details>`;
+ $('#js').textContent=JSON.stringify({ending_id:G.end,risk_level:e[0],path:G.trail,why:e[2],better_action:e[4],guiding_question:e[3],skill_to_practice:SK[e[5]]},null,1)}
+function rewind(){const b=E[G.end][6];let i=G.stack.length-1;while(i>0&&!b.includes(G.stack[i].n))i--;const s=G.stack[i];G.stack=G.stack.slice(0,i);G.trail=G.trail.slice(0,s.k);G.F={...s.F};if(G.F.smoke>2.5)G.F.smoke=2.5;show(s.n,1)}
+function choose(c){if(busy)return;const n=N[G.node];if(c==='re')return rewind();if(c==='n'){busy='';return pick(n.nextL,n.next)}pick(n.opts[+c][0],n.opts[+c][1])}
+const rec=(skill,good)=>{const k=P.skills[skill]??=[0,0];k[good?0:1]++;if(!good)P.wrong++;save()};
+function confetti(){if(!MO)return;for(let i=0;i<40;i++){const d=document.createElement('i');d.className='conf';d.style.cssText=`left:${Math.random()*100}vw;background:${['#d92f25','#f7c548','#17897f','#2a7fb8'][i%4]};animation-delay:${Math.random()*1.2}s`;document.body.append(d);setTimeout(()=>d.remove(),4500)}}
+const badge=(k,on)=>`<div class="${on?'':'off'}"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="35" fill="#d99f2b"/><circle cx="36" cy="36" r="30" fill="#f7c548"/><path d="${BD[k][2]}" fill="#0f5c5c" fill-rule="evenodd" transform="translate(9 9) scale(.75)"/></svg><b>${BD[k][0]}</b>${on?'Đã đạt':BD[k][1]}</div>`;
+function profile(){const lv=1+Math.floor(P.xp/100),e=Object.entries(SK).map(([k,n])=>{const[a,b]=P.skills[k]||[0,0];return{n,a,b,p:a+b?Math.round(a/(a+b)*100):null}}),weak=e.filter(x=>x.b).sort((x,y)=>x.p-y.p).slice(0,2);
+$('#profile').innerHTML=`<h1>Hồ sơ kỹ năng</h1><div class="big"><div><strong>${lv}</strong>cấp độ, còn ${lv*100-P.xp} điểm để lên cấp</div><div><strong>${P.xp}</strong>điểm kinh nghiệm</div><div><strong>${P.ends.length}/${NE}</strong>kết thúc đã mở</div><div><strong>${P.wrong}</strong>lần chọn chưa phù hợp</div></div>
+<div class="two"><div><h2>Kỹ năng</h2>${e.map(x=>`<div class="sk"><div><span>${x.n}</span><span>${x.p===null?'Chưa luyện':`đúng ${x.a}/${x.a+x.b}`}</span></div><u><i style="width:${x.p||0}%"></i></u></div>`).join('')}</div>
+<div><h2>Nên luyện lại</h2><p>${weak.length?`${weak.map(x=>`<b>${x.n}</b>`).join(' và ')}. Chơi lại "Khói ở hành lang" và thử một lối xử lý khác.`:P.plays?'Chưa có kỹ năng nào cần luyện lại.':'Hoàn thành nhiệm vụ đầu tiên để xem gợi ý.'}</p><div class="row"><button class="go" data-n="again">${P.plays?'Luyện lại':'Chơi nhiệm vụ đầu tiên'}</button></div></div></div>
+<h2 style="margin-top:36px">Các kết thúc của "Khói ở hành lang"</h2><ol class="ends">${Object.entries(E).map(([k,e])=>P.ends.includes(k)?`<li class="${e[0]}E"><b>${e[1]}</b><span>${LV[e[0]]}</span></li>`:'<li><b>Chưa mở</b><span>Hãy thử một lựa chọn khác</span></li>').join('')}</ol>
+<h2>Huy hiệu</h2><div class="bd">${Object.keys(BD).map(k=>badge(k,P.badges.includes(k))).join('')}</div>
+<p class="note">Bản chơi thử lưu tiến độ ngay trên trình duyệt này, chưa dùng tài khoản.</p><button data-n="reset" id="rs">Xóa tiến độ</button>`}
+function map(){$('#mapart').innerHTML=`<svg viewBox="0 -60 1200 440" preserveAspectRatio="xMidYMax slice" style="height:clamp(230px,34vw,440px)" role="img" aria-label="Bản đồ: trường học, ngã tư và công viên nối bằng một con đường"><path d="M0 170q200-90 420-30t420-40 360 20v260H0z" fill="#e9a92c"/><path d="M0 230q260-70 600-20t600-10v180H0z" fill="#3f9a72"/><path d="M-20 330q200-60 380-20t330-10 240-30 300 20" fill="none" stroke="#33484d" stroke-width="66"/><path d="M-20 330q200-60 380-20t330-10 240-30 300 20" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="30 24"/>
+<g transform="translate(90 70)"><rect width="290" height="180" fill="#fff0bd"/><path d="M190 0h100v180H190z" fill="#f2d683"/><path d="M-16 4l28-44h266l28 44z" fill="#b8442e"/><path d="M160-40h118l28 44H172z" fill="#97331f"/>${[22,96].map(y=>[16,72,190,246].map(x=>`<rect x="${x}" y="${y}" width="32" height="42" fill="#0f6f6c"/>`).join('')).join('')}<rect x="118" y="100" width="58" height="80" fill="#0f5c5c"/><path d="M147-40v-44" stroke="#555" stroke-width="5"/><g class="flag"><path d="M149-84h44v26h-44z" fill="#d92f25"/><path d="M171-79l3 6h6l-5 4 2 6-6-4-6 4 2-6-5-4h6z" fill="#ffe04a"/></g>${P.done?'':puffs([[258,6,22,.7],[276,-20,28,.55],[250,-46,30,.4]])}</g>
+<g transform="translate(600 120)"><rect x="0" y="0" width="12" height="150" fill="#33484d"/><rect x="-14" y="-50" width="40" height="100" rx="10" fill="#1d2f33"/><circle cx="6" cy="-32" r="11" fill="#5f2420"/><circle cx="6" cy="0" r="11" fill="#5f5a2a"/><circle cx="6" cy="32" r="11" fill="#3ddc84"/></g>${[0,1,2,3,4].map(i=>`<rect x="${655+i*19}" y="${270-i}" width="11" height="62" fill="#fff"/>`).join('')}
+${MO?`<g><rect width="126" height="44" y="-58" x="-63" rx="12" fill="#e2572c"/><path d="M-53-58q6-32 30-32h46q18 0 28 32z" fill="#f08a5f"/><path d="M-41-58q4-22 20-22h12v22zM-1-58v-22h22q12 0 18 22z" fill="#cfeef7"/><circle cx="-35" cy="-12" r="14" fill="#1d2329"/><circle cx="35" cy="-12" r="14" fill="#1d2329"/><circle cx="-35" cy="-12" r="5" fill="#ccc"/><circle cx="35" cy="-12" r="5" fill="#ccc"/><animateMotion dur="11s" repeatCount="indefinite" rotate="auto" path="M-90 352L-20 334q200-60 380-20t330-10 240-30 300 20l90 20"/></g><g><rect width="126" height="44" y="-58" x="-63" rx="12" fill="#2a7fb8"/><path d="M-53-58q6-32 30-32h46q18 0 28 32z" fill="#6fb4dd"/><path d="M-41-58q4-22 20-22h12v22zM-1-58v-22h22q12 0 18 22z" fill="#cfeef7"/><circle cx="-35" cy="-12" r="14" fill="#1d2329"/><circle cx="35" cy="-12" r="14" fill="#1d2329"/><circle cx="-35" cy="-12" r="5" fill="#ccc"/><circle cx="35" cy="-12" r="5" fill="#ccc"/><animateMotion dur="11s" begin="-5.5s" repeatCount="indefinite" rotate="auto" path="M-90 352L-20 334q200-60 380-20t330-10 240-30 300 20l90 20"/></g>`:`<g transform="translate(500 340)"><rect width="126" height="44" y="-58" x="-63" rx="12" fill="#e2572c"/><path d="M-53-58q6-32 30-32h46q18 0 28 32z" fill="#f08a5f"/><path d="M-41-58q4-22 20-22h12v22zM-1-58v-22h22q12 0 18 22z" fill="#cfeef7"/><circle cx="-35" cy="-12" r="14" fill="#1d2329"/><circle cx="35" cy="-12" r="14" fill="#1d2329"/><circle cx="-35" cy="-12" r="5" fill="#ccc"/><circle cx="35" cy="-12" r="5" fill="#ccc"/></g>`}
+<g class="cloud" fill="#fff6da"><ellipse cx="520" cy="0" rx="60" ry="18"/><ellipse cx="550" cy="-14" rx="34" ry="20"/><ellipse cx="800" cy="30" rx="50" ry="14"/></g>
+<g transform="translate(880 96)">${[[0,40],[230,30],[290,60]].map(([x,y])=>`<g class="tree"><rect x="${x-6}" y="${y+30}" width="12" height="80" fill="#7a4a2b"/><circle cx="${x}" cy="${y}" r="48" fill="#1f7a55"/><circle cx="${x-14}" cy="${y-14}" r="28" fill="#33966b"/></g>`).join('')}<path d="M60 134V60h110v74z" fill="#fff0bd"/><path d="M46 62l69-48 69 48z" fill="#0f5c5c"/><text x="115" y="96" font-size="22" text-anchor="middle" fill="#12302f">Công viên</text></g>${person(420,262,.6,{long:1})}${person(1020,372,.7)}${person(330,366,.75)}</svg>`;
+$('#areas').innerHTML=AREAS.map(([n,l],i)=>`<div><h2>${n}</h2><ol>${l.map((m,j)=>{const on=!i&&!j,op=!i&&j===1&&P.done;return`<li><div><b>${m}</b><small>${on?`Đã mở ${P.ends.length}/${NE} kết thúc`:op?'Đã mở khóa, nội dung đang soạn':j?'Đạt kết thúc tốt nhất của nhiệm vụ trước để mở':'Đang soạn'}</small></div>${on?`<button class="go" data-n="again">${P.plays?'Chơi lại':'Chơi'}</button>`:`<span class="tag">${op?'Sắp có':'Khóa'}</span>`}</li>`}).join('')}</ol></div>`).join('')}
+
+function route(v){if(v)history.replaceState(null,'','#'+v);v=location.hash.slice(1)||'ban-do';if(!['ban-do','choi','ho-so'].includes(v))v='ban-do';
+ for(const[k,id]of[['ban-do','map'],['choi','play'],['ho-so','profile']])$('#'+id).hidden=k!==v;
+ document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ if(v==='ban-do')map();if(v==='ho-so')profile();if(v!=='choi')cut();else{const f=!G;if(f)start();if(G.end){draw();endCard()}else show(G.node,!f&&G.stack.length)}scrollTo(0,0)}
+addEventListener('hashchange',()=>route());
+document.addEventListener('click',e=>{const t=e.target.closest('[data-o],[data-c],[data-n],#sos,#mot,#snd');if(!t)return;
+ if(t.id==='mot'){MO=!MO;put('sl-mot',+MO);togs();if(!busy&&G&&!$('#play').hidden)draw()}else if(t.id==='snd'){SN=!SN;put('sl-snd',+SN);togs();sfx.tap()}
+ else if(t.id==='sos'){const h=$('#help');h.hidden=!h.hidden;t.setAttribute('aria-expanded',!h.hidden);scrollTo(0,0)}
+ else if(t.dataset.o)tap(t.dataset.o);else if(t.dataset.c)choose(t.dataset.c);
+ else if(t.dataset.n==='again'){start();route('choi')}
+ else if(t.dataset.n==='reset'){if(t.dataset.ok){P=fresh();G=null;save();profile()}else{t.dataset.ok=1;t.textContent='Bấm lần nữa để xóa hết'}}
+ else route(t.dataset.n)});
+const tap=o=>pick(NAME[o],N[G.node].on[o],o);
+for(const ev of['pointerover','focusin'])document.addEventListener(ev,e=>{const h=e.target.closest?.('.hot'),t=$('#tip');if(h&&t)t.textContent=NAME[h.dataset.o]});
+document.addEventListener('keydown',e=>{const t=e.target.closest?.('.hot');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();tap(t.dataset.o)}});
+const hotr=window.claude?.hot;hotr?.snapshot?.(()=>({G}));
+togs();const boot=d=>{if(d?.G?.F&&N[d.G.node])G=d.G;route()};
+hotr?.ready?hotr.ready(boot):boot(hotr?.data);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,563 @@
+{
+  "version": 1,
+  "scenarios": [
+    {
+      "id": "smoke_corridor",
+      "title": "Khói ở hành lang",
+      "topic": "school",
+      "version": 1,
+      "reviewStatus": "draft",
+      "sources": [
+        { "title": "Tiền Phong: Kỹ năng thoát hiểm cho học sinh khi xảy ra cháy ở trường học", "url": "https://tienphong.vn/ky-nang-thoat-hiem-cho-hoc-sinh-khi-xay-ra-chay-o-truong-hoc-post1891756.tpo" },
+        { "title": "Các số điện thoại khẩn cấp", "url": "https://www.viettablet.com/so-dien-thoai-khan-cap" }
+      ],
+      "sourceNotes": "Chi tiết chèn khăn ướt, kính rơi, tay nắm cửa nóng chưa có nguồn riêng, cần người có chuyên môn duyệt.",
+      "hero": "Minh",
+      "start": "hall",
+      "initialState": { "smoke": 1 },
+      "nodes": {
+        "hall": {
+          "art": "hall", "film": "hall",
+          "text": [
+            { "if": { "smoke": { "gt": 1 } }, "value": "Khói đã dày hơn. Các bạn vẫn đang cười nói, chưa ai để ý. Em làm gì?" },
+            { "value": "Giờ ra chơi. Em ngửi thấy mùi khét. Khói đang len ra từ cuối hành lang mà chưa ai để ý. Em làm gì?" }
+          ],
+          "hotspots": {
+            "alarm": { "label": "Nút báo cháy", "goto": "bell", "goodTags": ["report"] },
+            "teacher": { "label": "Cô Lan", "goto": "co1" },
+            "store": { "label": "Kho thiết bị", "goto": "cua" },
+            "phone": { "label": "Điện thoại của em", "goto": "dt" },
+            "friends": { "label": "Hai bạn cùng lớp", "goto": "bans" },
+            "exit": { "label": "Cầu thang bên trái", "goto": "mot" },
+            "lift": { "label": "Thang máy", "goto": "tm" },
+            "wc": { "label": "Nhà vệ sinh", "goto": "vs" },
+            "stair2": { "label": "Cầu thang bên phải", "goto": "mu" }
+          }
+        },
+        "bell": {
+          "art": "bell", "film": "bell", "set": { "alarm": true },
+          "text": [
+            { "if": { "told": true }, "value": "Cô Lan nhấn nút. Chuông reo vang khắp trường. Tất cả các lớp đều nghe thấy!" },
+            { "if": { "shout": true }, "value": "Tiếng hô của em làm một thầy giáo chạy ra nhấn nút. Chuông reo vang khắp trường!" },
+            { "value": "Em nhấn mạnh nút báo cháy. Chuông reo vang khắp trường. Tất cả các lớp đều nghe thấy!" }
+          ],
+          "next": { "label": "Tiếp tục", "goto": [ { "if": { "shout": true }, "value": "stair" }, { "value": "evac" } ] }
+        },
+        "co1": {
+          "art": "co", "film": "co1", "speaker": "Cô Lan",
+          "text": "\"Minh à, có chuyện gì thế em?\"",
+          "options": [
+            { "id": "tell_teacher", "label": "\"Cô ơi, kho thiết bị đang có khói!\"", "goto": "bell", "set": { "told": true }, "goodTags": ["report"] },
+            { "id": "say_nothing", "label": "\"Dạ... không có gì ạ.\" (sợ báo nhầm)", "goto": "imlang", "tags": ["hesitate"] }
+          ]
+        },
+        "imlang": {
+          "art": "hall", "film": "imlang", "set": { "smoke": 5 },
+          "text": "Em quay đi. Năm phút sau, khói tràn ngập hành lang. Lúc đó mọi người mới hốt hoảng chạy ra.",
+          "end": "imlang"
+        },
+        "cua": {
+          "art": "cua",
+          "text": "Em đứng trước cửa kho. Khói đùn ra dưới khe cửa, tay nắm nóng rát.",
+          "hotspots": {
+            "handle": { "label": "Mở cửa kho", "goto": "lua", "tags": ["solo"] },
+            "away": { "label": "Lùi ra xa", "add": { "smoke": 0.7 }, "goto": [ { "if": { "alarm": true }, "value": "evac" }, { "value": "hall" } ] }
+          }
+        },
+        "lua": {
+          "art": "lua", "film": "lua",
+          "text": "Cánh cửa vừa hé, không khí ùa vào. Lửa bùng lên, khói đen tràn ra hành lang!",
+          "end": "lua"
+        },
+        "bans": {
+          "art": "bans", "film": "bans", "speaker": "Hai bạn cùng lớp",
+          "text": "\"Ê Minh, kho đang cháy hay sao ấy. Lại xem đi!\"",
+          "options": [
+            { "id": "follow_friends", "label": "\"Ừ, lại xem thử!\"", "goto": "toma", "tags": ["follow_peer"] },
+            { "id": "refuse_friends", "label": "\"Không! Phải báo cho mọi người trước đã!\"", "goto": "bell", "goodTags": ["report"] }
+          ]
+        },
+        "toma": {
+          "art": "hall", "film": "toma",
+          "text": "Ba bạn tiến lại gần kho. Khói bất ngờ phụt ra ngay trước mặt.",
+          "end": "toma"
+        },
+        "dt": {
+          "art": "dt",
+          "text": "Em rút điện thoại ra. Em định làm gì với nó?",
+          "hotspots": {
+            "cam": { "label": "Quay video", "goto": "quay" },
+            "dial": { "label": "Gọi điện", "goto": "so1" },
+            "pocket": { "label": "Cất điện thoại", "add": { "smoke": 0.5 }, "goto": [ { "if": { "alarm": true }, "value": "evac" }, { "value": "hall" } ] }
+          }
+        },
+        "quay": {
+          "art": "quay", "film": "quay",
+          "text": "Em mải mê quay. Qua màn hình, em không nhận ra khói đã đến sát mình.",
+          "end": "quay"
+        },
+        "so1": {
+          "art": "so",
+          "text": "Khói đang tới gần. Em bấm số nào?",
+          "hotspots": {
+            "n111": { "label": "111", "goto": "goi1" },
+            "n113": { "label": "113", "goto": "goi1" },
+            "n114": { "label": "114", "goto": "goi1" },
+            "n115": { "label": "115", "goto": "goi1" }
+          }
+        },
+        "goi1": {
+          "art": "nghe", "film": "goi1",
+          "text": "Em cố nói thật nhanh, nhưng khói đã trùm tới. Em ho không nói nổi, còn các bạn phía sau vẫn chưa biết gì.",
+          "end": "goi1"
+        },
+        "mot": {
+          "art": "stair", "film": "mot", "set": { "solo": true },
+          "text": "Cầu thang vắng tanh. Phía sau em, cả tầng 3 vẫn cười nói, chưa ai biết có cháy.",
+          "options": [
+            { "id": "shout_down", "label": "Vừa xuống vừa hô \"Cháy! Cháy!\" và đập cửa từng lớp", "goto": "bell", "set": { "shout": true, "solo": false }, "goodTags": ["report"] },
+            { "id": "run_silent", "label": "Im lặng chạy thẳng xuống sân", "goto": "motsan", "tags": ["no_report"] }
+          ]
+        },
+        "motsan": {
+          "art": "yard", "film": "motsan", "set": { "smoke": 4 },
+          "text": "Em ra tới sân an toàn. Vài phút sau, khói mới làm mọi người nhận ra. Cả trường chen nhau chạy ra trong hoảng loạn.",
+          "end": "mot"
+        },
+        "tm": {
+          "art": "tm", "film": "tm",
+          "text": "Cửa thang máy khép lại. Đi được nửa tầng, đèn chớp tắt rồi thang khựng lại. Khói bắt đầu lọt vào.",
+          "hotspots": {
+            "bellbtn": { "label": "Nút chuông cứu hộ", "goto": "tm2" },
+            "ldoor": { "label": "Cạy cửa thang máy", "goto": "tm3" }
+          }
+        },
+        "tm2": {
+          "art": "tm", "film": "tm2",
+          "text": "Em nhấn nút chuông cứu hộ và ngồi thấp xuống sàn. Rất lâu sau, lính cứu hỏa mới cạy được cửa.",
+          "end": "tm"
+        },
+        "tm3": {
+          "art": "tm", "film": "tm3",
+          "text": "Em cố cạy cửa nhưng vô ích, chỉ thêm mệt và hít thêm khói. Mãi sau lính cứu hỏa mới tìm ra em.",
+          "end": "tm"
+        },
+        "vs": {
+          "art": "vs", "film": "vs",
+          "text": [
+            { "if": { "cloth": true }, "value": "Khăn ướt chặn bớt khói ở khe cửa. Nhưng em vẫn bị kẹt trong phòng kín này." },
+            { "value": "Em chốt cửa nhà vệ sinh. Khói vẫn len qua khe cửa, và trong này không có lối ra nào khác." }
+          ],
+          "hotspots": {
+            "sink": { "label": "Khăn và vòi nước", "goto": "vs", "set": { "cloth": true } },
+            "win": { "label": "Cửa sổ", "goto": "vs2" },
+            "wdoor": { "label": "Cửa ra hành lang", "goto": "vs3" }
+          }
+        },
+        "vs2": {
+          "art": "vs", "film": "vs2",
+          "text": [
+            { "if": { "cloth": true }, "value": "Em mở cửa sổ, vẫy tay và gọi to. Nhờ chặn được khe cửa, em còn đủ sức chờ thang cứu hộ." },
+            { "value": "Em mở cửa sổ, vẫy tay và gọi to. Khói vào ngày càng nhiều. May mà thang cứu hộ đến kịp." }
+          ],
+          "end": "vs"
+        },
+        "vs3": {
+          "art": "hall", "film": "vs3", "set": { "smoke": 5 },
+          "text": "Em mở cửa chạy ra. Hành lang giờ mù mịt khói, em không còn thấy lối nào.",
+          "end": "mu"
+        },
+        "mu": {
+          "art": "mu", "film": "mu",
+          "text": "Lối này gần hơn, nhưng khói che kín bậc thang. Mắt em cay xè, chỉ còn ánh sáng phía sau lưng.",
+          "hotspots": {
+            "turn": { "label": "Quay lại chỗ sáng", "add": { "smoke": 0.7 }, "goto": [ { "if": { "alarm": true }, "value": "evac" }, { "value": "hall" } ] },
+            "fwd": { "label": "Bước tiếp vào khói", "goto": "mu2" }
+          }
+        },
+        "mu2": {
+          "art": "mu", "film": "mu2",
+          "text": "Em bước hụt trong bóng tối, đầu óc quay cuồng rồi ngồi sụp xuống.",
+          "end": "mu"
+        },
+        "evac": {
+          "art": "hall", "film": "evac", "pan": 330,
+          "text": "Chuông vẫn reo. Cô Lan dẫn cả lớp ra hành lang. Em đi lối nào?",
+          "hotspots": {
+            "exit": { "label": "Cầu thang bên trái", "goto": "xuong", "goodTags": ["safe_route"] },
+            "teacher": { "label": "Cô Lan", "goto": "xuong", "goodTags": ["safe_route"] },
+            "stair2": { "label": "Cầu thang bên phải", "goto": "mu" },
+            "lift": { "label": "Thang máy", "goto": "tm" },
+            "wc": { "label": "Nhà vệ sinh", "goto": "vs" },
+            "phone": { "label": "Điện thoại của em", "goto": "dt" },
+            "store": { "label": "Kho thiết bị", "goto": "cua" }
+          }
+        },
+        "xuong": {
+          "art": "hall", "film": "xuong",
+          "text": "Lối này không có khói. Cả lớp đi theo cô thành hàng, không ai chen lấn.",
+          "next": { "label": "Đi xuống cầu thang", "goto": "stair" }
+        },
+        "stair": {
+          "art": "stair", "film": "stair",
+          "text": [
+            { "if": { "kid": true }, "value": "Em nhỏ đã nắm chặt tay em. Khói đang lan xuống. Giờ thì sao?" },
+            { "value": "Hàng người đang xuống. Khói lan ở phía trên. Một em lớp 6 đứng khóc không đi nổi. Cặp của em còn ở tầng trên. Em làm gì?" }
+          ],
+          "hotspots": {
+            "kid": { "label": "Em lớp 6", "goto": [ { "if": { "kid": true }, "value": "down" }, { "value": "be1" } ] },
+            "bag": { "label": "Cặp sách của em", "goto": "cap", "tags": ["go_back"] },
+            "crowd": { "label": "Hàng người", "goto": "chen" },
+            "me": { "label": "Minh (là em)", "goto": "down", "goodTags": ["calm"] },
+            "down": { "label": "Đi xuống tầng 1", "goto": "down", "goodTags": ["calm"] }
+          }
+        },
+        "be1": {
+          "art": "be", "speaker": "Em lớp 6",
+          "text": "\"Hu hu... em sợ lắm... em không đi được đâu...\"",
+          "options": [
+            { "id": "hold_hand", "label": "\"Nắm tay mình nhé, mình đi cùng nhau.\"", "goto": "stair", "set": { "kid": true }, "goodTags": ["care"] },
+            { "id": "rush_kid", "label": "\"Đừng khóc nữa, đi nhanh lên!\"", "goto": "be2" },
+            { "id": "leave_kid", "label": "Bỏ qua, đi tiếp một mình", "goto": "stair" }
+          ]
+        },
+        "be2": {
+          "art": "be", "film": "be2", "speaker": "Em lớp 6",
+          "text": "Em nhỏ càng khóc to hơn và đứng chôn chân tại chỗ.",
+          "options": [
+            { "id": "calm_kid", "label": "Nói nhẹ nhàng: \"Không sao, có mình đây. Nắm tay mình nhé.\"", "goto": "stair", "set": { "kid": true }, "goodTags": ["care"] },
+            { "id": "walk_away", "label": "Bỏ đi", "goto": "stair" }
+          ]
+        },
+        "cap": {
+          "art": "stair", "film": "cap",
+          "text": "Em chạy ngược dòng người lên lấy cặp. Khói ập xuống đúng lúc em với tay tới.",
+          "end": "cap"
+        },
+        "chen": {
+          "art": "stair", "film": "chen",
+          "text": "Em chen lên. Một bạn mất thăng bằng, cả hàng ngã theo.",
+          "end": "chen"
+        },
+        "down": {
+          "art": "stair", "film": "down", "set": { "low": true },
+          "text": "Em cúi thấp, che mũi miệng, tay bám lan can và đi chắc từng bậc.",
+          "next": { "label": "Ra sân trường", "goto": "yard" }
+        },
+        "yard": {
+          "art": "yard", "film": "yard",
+          "text": "Em đã ra tới sân. Lớp đang tập trung. Em chợt nhận ra bạn Nam chưa có mặt. Em làm gì?",
+          "hotspots": {
+            "door": { "label": "Cửa tòa nhà", "goto": "sanh", "tags": ["solo"] },
+            "gate": { "label": "Cổng trường", "goto": "pho", "tags": ["no_report"] },
+            "under": { "label": "Sát chân tường", "goto": "kinh" },
+            "point": { "label": "Điểm tập kết", "goto": "tap", "goodTags": ["report"] },
+            "teacher": { "label": "Cô Lan", "goto": "co2", "goodTags": ["report"] }
+          }
+        },
+        "tap": {
+          "art": "yard", "film": "tap",
+          "text": "Em chạy tới điểm tập kết. Cô Lan bắt đầu điểm danh.",
+          "next": { "label": "Tới lượt em", "goto": "co2", "set": { "gather": true } }
+        },
+        "co2": {
+          "art": "co", "speaker": "Cô Lan", "set": { "smoke": 1 },
+          "text": "\"Minh đây rồi! Lớp mình đủ chưa các em?\"",
+          "options": [
+            { "id": "report_nam", "label": "\"Thiếu bạn Nam ạ! Em thấy bạn lần cuối gần thư viện.\"", "goto": "co3", "goodTags": ["report"] },
+            { "id": "go_find_nam", "label": "\"Thiếu Nam ạ, để em chạy vào tìm!\"", "goto": "co4" }
+          ]
+        },
+        "co4": {
+          "art": "co", "film": "co4", "speaker": "Cô Lan",
+          "text": "\"Dừng lại! Em vào là có thêm một người gặp nguy hiểm. Lính cứu hỏa có mặt nạ, họ sẽ tìm Nam. Bạn ấy ở đâu lần cuối?\"",
+          "options": [
+            { "id": "tell_where", "label": "\"Dạ, gần thư viện tầng 2 ạ.\"", "goto": "co3" },
+            { "id": "run_in", "label": "Giật tay ra, vẫn chạy vào", "goto": "sanh", "tags": ["solo"] }
+          ]
+        },
+        "co3": {
+          "art": "co", "speaker": "Cô Lan",
+          "text": "\"Tốt lắm, thông tin này rất quan trọng. Cô phải giữ các bạn ở đây. Em gọi cứu hỏa giúp cô nhé!\"",
+          "next": { "label": "Lấy điện thoại ra gọi", "goto": "so2" }
+        },
+        "so2": {
+          "art": "so",
+          "text": [
+            { "if": { "bad": true }, "value": "Người trực ở {bad} nói: \"Cháy thì em gọi 114 nhé!\" Em mất thêm một phút." },
+            { "value": "Đây là cuộc gọi mô phỏng. Em bấm số nào?" }
+          ],
+          "hotspots": {
+            "n111": { "label": "111", "goto": "so2", "set": { "bad": 111 } },
+            "n113": { "label": "113", "goto": "so2", "set": { "bad": 113 } },
+            "n115": { "label": "115", "goto": "so2", "set": { "bad": 115 } },
+            "n114": { "label": "114", "goto": "g1" }
+          }
+        },
+        "g1": {
+          "art": "nghe", "film": "g1", "speaker": "Tổng đài 114",
+          "text": "\"Cứu hỏa 114 xin nghe. Em đang ở đâu?\"",
+          "options": [
+            { "id": "say_address", "label": "Đọc tên trường, số nhà, tên đường, phường", "goto": "g2", "goodTags": ["call"] },
+            { "id": "panic", "label": "\"Nhanh lên, em sợ quá!\"", "goto": "g1b" }
+          ]
+        },
+        "g1b": {
+          "art": "nghe", "speaker": "Tổng đài 114",
+          "text": "\"Em bình tĩnh, hít sâu nào. Chú cần địa chỉ thì xe mới tới được. Em đang ở đâu?\"",
+          "options": [ { "id": "say_address", "label": "Đọc tên trường, số nhà, tên đường, phường", "goto": "g2" } ]
+        },
+        "g2": {
+          "art": "nghe", "speaker": "Tổng đài 114",
+          "text": "\"Chú nghe rõ. Chuyện gì đang xảy ra?\"",
+          "options": [
+            { "id": "say_what", "label": "\"Cháy ở kho thiết bị tầng 3, nhiều khói ạ.\"", "goto": "g3" },
+            { "id": "guess_cause", "label": "\"Chắc bạn nào nghịch lửa đấy ạ!\"", "goto": "g2b" }
+          ]
+        },
+        "g2b": {
+          "art": "nghe", "speaker": "Tổng đài 114",
+          "text": "\"Nguyên nhân để sau em nhé. Cháy ở tầng mấy, có nhiều khói không?\"",
+          "options": [ { "id": "say_what", "label": "\"Ở kho thiết bị tầng 3, nhiều khói ạ.\"", "goto": "g3" } ]
+        },
+        "g3": {
+          "art": "nghe", "speaker": "Tổng đài 114",
+          "text": "\"Có ai còn ở bên trong không?\"",
+          "options": [
+            { "id": "say_who", "label": "\"Còn bạn Nam, lần cuối ở gần thư viện tầng 2.\"", "goto": "g4" },
+            { "id": "dont_know", "label": "\"Em không biết...\"", "goto": "g3b" }
+          ]
+        },
+        "g3b": {
+          "art": "nghe", "speaker": "Tổng đài 114",
+          "text": "\"Em nhớ lại xem, lúc điểm danh lớp có thiếu ai không?\"",
+          "options": [ { "id": "say_who", "label": "\"Dạ thiếu bạn Nam, lần cuối ở gần thư viện tầng 2.\"", "goto": "g4" } ]
+        },
+        "g4": {
+          "art": "nghe", "speaker": "Tổng đài 114",
+          "text": "\"Xe đang tới. Em giữ máy, đứng ở chỗ an toàn nhé.\"",
+          "options": [
+            { "id": "hold_line", "label": "\"Vâng, em giữ máy ạ.\"", "goto": "cuu" },
+            { "id": "hang_up", "label": "Cúp máy luôn", "goto": "g4b" }
+          ]
+        },
+        "g4b": {
+          "art": "nghe", "film": "g4b", "speaker": "Tổng đài 114",
+          "text": "Điện thoại lại reo. \"Chú đây, em đừng cúp máy khi chú chưa bảo nhé, xe có thể cần hỏi thêm đường.\"",
+          "options": [ { "id": "ok_hold", "label": "\"Vâng ạ!\"", "goto": "cuu" } ]
+        },
+        "cuu": {
+          "art": "yard", "film": "cuu", "set": { "gather": true, "calling": true },
+          "text": [
+            { "if": { "kid": true }, "value": "Xe cứu hỏa đến. Lính cứu hỏa đi thẳng tới thư viện và đưa Nam ra an toàn." },
+            { "value": "Xe cứu hỏa đến. Lính cứu hỏa đi thẳng tới thư viện và đưa Nam ra an toàn. Họ còn tìm thấy một em lớp 6 đang ngồi khóc trên cầu thang." }
+          ],
+          "end": [ { "if": { "kid": true }, "value": "best" }, { "value": "sot" } ]
+        },
+        "sanh": {
+          "art": "sanh", "film": "sanh",
+          "text": "Em lao vào sảnh. Khói dày đặc, em gọi mãi không nghe Nam trả lời, rồi không thấy đường ra nữa.",
+          "end": "sanh"
+        },
+        "pho": {
+          "art": "pho", "film": "pho",
+          "text": "Em đi thẳng về nhà. Trong sân, cô điểm danh thấy thiếu cả Nam lẫn em.",
+          "end": "pho"
+        },
+        "kinh": {
+          "art": "yard", "film": "kinh",
+          "text": "Em đứng sát tường ngó lên. Kính cửa sổ tầng 3 vỡ vì nóng và rơi xuống.",
+          "end": "kinh"
+        }
+      },
+      "endings": {
+        "best": {
+          "level": "safe", "title": "Cả lớp đủ mặt", "skill": "help",
+          "why": "Em báo động sớm, chọn lối không có khói, giúp em nhỏ và gọi 114 đủ thông tin. Nhờ vậy lính cứu hỏa biết phải tìm Nam ở đâu.",
+          "question": "Nếu nút báo cháy bị hỏng, em sẽ báo động bằng cách nào?",
+          "better": "", "rewindTo": ["hall"]
+        },
+        "sot": {
+          "level": "sub", "title": "Suýt quên một người", "skill": "care",
+          "why": "Mọi người đều an toàn, nhưng em nhỏ trên cầu thang đã phải chờ một mình trong khói. Một cái nắm tay chỉ mất vài giây.",
+          "question": "Trên đường ra, em có thể giúp ai mà không phải quay lại?",
+          "better": "Dắt em nhỏ đi cùng khi đang trên đường xuống", "rewindTo": ["stair"],
+          "reasons": [
+            { "id": "hurry", "label": "Em vội ra ngoài cho kịp", "ack": "Em muốn ra ngoài thật nhanh, điều đó dễ hiểu." },
+            { "id": "someone_else", "label": "Em nghĩ sẽ có người khác giúp em ấy", "ack": "Em nghĩ người lớn sẽ lo, nhiều bạn cũng nghĩ như vậy." },
+            { "id": "dont_know_how", "label": "Em không biết phải dỗ em ấy thế nào", "ack": "Không biết nói gì với người đang khóc là chuyện bình thường." },
+            { "id": "scared", "label": "Em cũng đang sợ", "ack": "Em cũng sợ, và cảm giác đó rất thật." }
+          ]
+        },
+        "imlang": {
+          "level": "sub", "title": "Lời chưa kịp nói", "skill": "help",
+          "why": "Sợ báo nhầm là cảm giác rất bình thường. Nhưng với khói và lửa, báo nhầm vẫn tốt hơn báo muộn.",
+          "question": "Điều gì tệ hơn: bị nói là báo nhầm, hay không ai biết có cháy?",
+          "better": "Nói ngay với cô: \"Kho thiết bị có khói!\"", "rewindTo": ["co1"],
+          "reasons": [
+            { "id": "fear_wrong", "label": "Em sợ báo nhầm bị mắng", "ack": "Em sợ bị mắng, nhiều bạn cũng từng thấy vậy." },
+            { "id": "not_sure", "label": "Em chưa chắc đó là khói cháy", "ack": "Em muốn chắc chắn trước khi nói, ý đó cẩn thận." },
+            { "id": "shy", "label": "Em ngại nói với cô", "ack": "Ngại nói với người lớn là cảm giác ai cũng có." },
+            { "id": "someone_else", "label": "Em nghĩ người khác sẽ báo", "ack": "Em nghĩ sẽ có người báo thay, chuyện này hay xảy ra." }
+          ]
+        },
+        "lua": {
+          "level": "danger", "title": "Cánh cửa mở nhầm", "skill": "risk",
+          "why": "Mở cửa làm lửa có thêm không khí và bùng lên. Tay nắm nóng là dấu hiệu lửa ở ngay phía sau.",
+          "question": "Dấu hiệu nào ở cánh cửa cho em biết không nên mở?",
+          "better": "Lùi ra xa và nhấn nút báo cháy", "rewindTo": ["cua"],
+          "reasons": [
+            { "id": "check_fire", "label": "Em muốn xem lửa to hay nhỏ", "ack": "Em muốn biết chuyện gì đang xảy ra, ý đó dễ hiểu." },
+            { "id": "put_out", "label": "Em định tự dập lửa", "ack": "Em muốn dập lửa để giúp mọi người, đó là lòng tốt." },
+            { "id": "someone_inside", "label": "Em sợ có người bên trong", "ack": "Em lo cho người có thể ở trong, em rất biết nghĩ cho người khác." },
+            { "id": "didnt_know", "label": "Em không biết mở cửa là nguy hiểm", "ack": "Nhiều người cũng chưa biết điều này." }
+          ]
+        },
+        "toma": {
+          "level": "danger", "title": "Ba người tò mò", "skill": "risk",
+          "why": "Lại gần nguồn khói khiến cả ba hít khí độc, và vẫn chưa ai báo động cho trường.",
+          "question": "Khi bạn rủ làm việc nguy hiểm, em có thể trả lời thế nào?",
+          "better": "Từ chối và rủ các bạn đi báo động", "rewindTo": ["bans"],
+          "reasons": [
+            { "id": "curious", "label": "Em tò mò muốn xem", "ack": "Tò mò là chuyện rất bình thường." },
+            { "id": "follow_friends", "label": "Các bạn rủ nên em đi theo", "ack": "Từ chối bạn bè không dễ chút nào." },
+            { "id": "check_fire", "label": "Em muốn xem có cháy thật không", "ack": "Em muốn chắc chắn trước khi báo, ý đó cẩn thận." },
+            { "id": "not_dangerous", "label": "Em nghĩ khói ít thì không sao", "ack": "Nhìn từ xa, khói có vẻ không đáng sợ, nhiều người cũng nghĩ vậy." }
+          ]
+        },
+        "quay": {
+          "level": "danger", "title": "Đoạn video 20 giây", "skill": "order",
+          "why": "Mỗi giây đứng quay là một giây mọi người chưa được báo động, còn khói thì vẫn tiến tới em.",
+          "question": "20 giây đó đủ để em làm việc gì có ích hơn?",
+          "better": "Cất điện thoại, báo động rồi thoát ra", "rewindTo": ["hall", "evac"],
+          "reasons": [
+            { "id": "want_to_warn", "label": "Em muốn quay để báo cho mọi người", "ack": "Em muốn báo cho các bạn, ý đó rất tốt." },
+            { "id": "evidence", "label": "Em muốn có bằng chứng cho người lớn", "ack": "Em muốn người lớn tin mình, điều đó dễ hiểu." },
+            { "id": "habit", "label": "Em quen tay lấy điện thoại ra quay", "ack": "Lấy điện thoại ra quay là thói quen của nhiều người." },
+            { "id": "not_dangerous", "label": "Em nghĩ đứng xa thì không sao", "ack": "Nhìn từ xa, khói có vẻ chưa tới gần, nhiều người cũng nghĩ vậy." }
+          ]
+        },
+        "goi1": {
+          "level": "sub", "title": "Cuộc gọi trong khói", "skill": "order",
+          "why": "Gọi trợ giúp là đúng, nhưng chưa đúng lúc. Hãy báo động cho người xung quanh, ra chỗ an toàn rồi mới gọi.",
+          "question": "Ai đang gặp nguy hiểm gần em nhất lúc này?",
+          "better": "Báo động, thoát ra ngoài, rồi gọi 114", "rewindTo": ["hall", "evac"],
+          "reasons": [
+            { "id": "call_first", "label": "Em nghĩ phải gọi cứu hỏa trước tiên", "ack": "Em nhớ phải gọi cứu hỏa, điều đó rất đúng." },
+            { "id": "dont_know_how", "label": "Em không biết nút báo cháy ở đâu", "ack": "Không biết nút báo cháy ở đâu là chuyện có thể xảy ra." },
+            { "id": "scared", "label": "Em sợ quá nên lấy điện thoại ra", "ack": "Lúc sợ, ai cũng muốn tìm người giúp ngay." },
+            { "id": "faster", "label": "Em nghĩ gọi luôn sẽ nhanh hơn", "ack": "Em muốn làm thật nhanh, ý đó dễ hiểu." }
+          ]
+        },
+        "mot": {
+          "level": "sub", "title": "Thoát một mình", "skill": "help",
+          "why": "Em thoát ra là đúng, nhưng chỉ cần hô to hoặc nhấn chuông trên đường ra, cả trường đã có thêm nhiều phút quý giá.",
+          "question": "Trên đường xuống, em có thể báo cho mọi người bằng cách nào?",
+          "better": "Hô to và đập cửa các lớp trên đường xuống", "rewindTo": ["mot"],
+          "reasons": [
+            { "id": "scared", "label": "Em sợ quá, chỉ muốn ra ngoài thật nhanh", "ack": "Em muốn ra chỗ an toàn trước, ý đó đúng." },
+            { "id": "someone_else", "label": "Em nghĩ người khác sẽ báo", "ack": "Em nghĩ sẽ có người báo thay, chuyện này hay xảy ra." },
+            { "id": "dont_know_how", "label": "Em không biết chuông báo cháy ở đâu", "ack": "Không biết chuông ở đâu là chuyện có thể xảy ra." },
+            { "id": "fear_wrong", "label": "Em sợ báo nhầm bị mắng", "ack": "Em sợ bị mắng, nhiều bạn cũng từng thấy vậy." }
+          ]
+        },
+        "tm": {
+          "level": "danger", "title": "Kẹt giữa hai tầng", "skill": "risk",
+          "why": "Khi cháy, thang máy có thể mất điện, dừng giữa chừng và khói tràn vào. Vì vậy luôn dùng cầu thang bộ.",
+          "question": "Nếu mất điện, lối nào vẫn dùng được?",
+          "better": "Đi cầu thang bộ không có khói", "rewindTo": ["hall", "evac"],
+          "reasons": [
+            { "id": "faster", "label": "Em nghĩ thang máy nhanh hơn", "ack": "Em muốn xuống thật nhanh, ý đó dễ hiểu." },
+            { "id": "avoid_smoke", "label": "Em muốn tránh khói ở cầu thang", "ack": "Em muốn tránh khói, đó là suy nghĩ đúng." },
+            { "id": "habit", "label": "Em quen đi thang máy rồi", "ack": "Đi thang máy là thói quen hằng ngày của nhiều người." },
+            { "id": "didnt_know", "label": "Em không biết thang máy có thể dừng", "ack": "Nhiều người cũng chưa biết điều này." }
+          ]
+        },
+        "vs": {
+          "level": "sub", "title": "Ô cửa sổ nhỏ", "skill": "risk",
+          "why": "Nhà vệ sinh là nơi kín, dễ ngạt khói. Chèn khăn ướt và gọi qua cửa sổ chỉ là cách cuối cùng khi không còn lối thoát, mà lúc đó em vẫn còn lối ra.",
+          "question": "Lúc ở hành lang, còn lối nào không có khói?",
+          "better": "Đi cầu thang bộ không có khói", "rewindTo": ["hall", "evac"],
+          "reasons": [
+            { "id": "hide", "label": "Em nghĩ trốn vào phòng kín sẽ an toàn", "ack": "Em muốn tìm chỗ tránh khói, ý đó dễ hiểu." },
+            { "id": "scared", "label": "Em sợ quá, không dám đi qua hành lang", "ack": "Sợ là cảm giác rất thật." },
+            { "id": "has_water", "label": "Em nghĩ trong đó có nước để dùng", "ack": "Em nghĩ tới nước và khăn, em rất biết xoay xở." },
+            { "id": "dont_know_exit", "label": "Em không biết lối thoát ở đâu", "ack": "Không nhớ lối thoát là chuyện có thể xảy ra." }
+          ]
+        },
+        "mu": {
+          "level": "danger", "title": "Lạc trong khói", "skill": "risk",
+          "why": "Khói vừa che mắt vừa làm em ngạt rất nhanh. Lính cứu hỏa đã tìm thấy em, nhưng lối gần nhất chưa chắc là lối an toàn.",
+          "question": "Hai cầu thang khác nhau ở điểm nào?",
+          "better": "Quay lại và chọn lối không có khói", "rewindTo": ["hall", "evac"],
+          "reasons": [
+            { "id": "nearest", "label": "Em chọn lối gần nhất", "ack": "Em muốn ra thật nhanh bằng lối gần nhất, ý đó dễ hiểu." },
+            { "id": "not_dangerous", "label": "Em nghĩ khói ít thì đi qua được", "ack": "Nhìn từ xa, khói có vẻ mỏng, nhiều người cũng nghĩ vậy." },
+            { "id": "habit", "label": "Em quen đi lối đó hằng ngày", "ack": "Đi lối quen là thói quen của nhiều người." },
+            { "id": "scared", "label": "Em hoảng quá không kịp nghĩ", "ack": "Lúc hoảng, ai cũng khó nghĩ kỹ." }
+          ]
+        },
+        "cap": {
+          "level": "danger", "title": "Chiếc cặp", "skill": "calm",
+          "why": "Quay ngược vào chỗ có khói vì đồ đạc là sai lầm rất nguy hiểm. Cặp sách mua lại được.",
+          "question": "Trong cặp có gì đáng đổi lấy sự an toàn của em không?",
+          "better": "Bỏ lại đồ đạc, đi tiếp xuống", "rewindTo": ["stair"],
+          "reasons": [
+            { "id": "important_things", "label": "Trong cặp có đồ quan trọng", "ack": "Em quý đồ của mình, điều đó dễ hiểu." },
+            { "id": "fear_scold", "label": "Em sợ mất cặp bị bố mẹ mắng", "ack": "Em sợ bố mẹ buồn, em rất nghĩ cho bố mẹ." },
+            { "id": "quick", "label": "Em nghĩ quay lại nhanh thì kịp", "ack": "Em nghĩ chỉ mất một chút, nhiều người cũng nghĩ vậy." },
+            { "id": "phone_inside", "label": "Điện thoại của em ở trong cặp", "ack": "Em muốn có điện thoại để gọi giúp, ý đó hợp lý." }
+          ]
+        },
+        "chen": {
+          "level": "danger", "title": "Cú ngã dây chuyền", "skill": "calm",
+          "why": "Chen lấn trên cầu thang dễ gây ngã và giẫm đạp, khiến mọi người ra chậm hơn.",
+          "question": "Nếu ai cũng chen, hàng người sẽ nhanh hơn hay chậm hơn?",
+          "better": "Đi theo hàng, bám tay vịn", "rewindTo": ["stair"],
+          "reasons": [
+            { "id": "scared", "label": "Em sợ khói đuổi kịp", "ack": "Em sợ khói, cảm giác đó rất thật." },
+            { "id": "too_slow", "label": "Hàng người đi chậm quá", "ack": "Đứng chờ lúc nguy hiểm thật khó chịu." },
+            { "id": "others_push", "label": "Người khác cũng đang chen", "ack": "Thấy người khác chen thì mình cũng dễ làm theo." },
+            { "id": "faster", "label": "Em nghĩ chen thì ra nhanh hơn", "ack": "Em muốn ra thật nhanh, ý đó dễ hiểu." }
+          ]
+        },
+        "sanh": {
+          "level": "danger", "title": "Người thứ hai mắc kẹt", "skill": "care",
+          "why": "Em muốn cứu bạn, đó là lòng tốt. Nhưng giờ lính cứu hỏa phải tìm hai người. Việc giúp Nam nhiều nhất là nói rõ bạn ở đâu.",
+          "question": "Ai có đủ mặt nạ và thiết bị để vào trong?",
+          "better": "Báo cô rằng thiếu Nam và chỗ gặp lần cuối", "rewindTo": ["yard"],
+          "reasons": [
+            { "id": "save_friend", "label": "Em muốn cứu Nam", "ack": "Em thương bạn và muốn cứu bạn, đó là lòng tốt." },
+            { "id": "know_where", "label": "Em biết Nam ở đâu", "ack": "Em biết bạn ở đâu, thông tin đó rất quý." },
+            { "id": "too_slow", "label": "Em sợ cứu hỏa tới chậm", "ack": "Chờ đợi lúc lo lắng thật khó chịu." },
+            { "id": "brave", "label": "Em nghĩ mình đủ nhanh để vào rồi ra", "ack": "Em rất dũng cảm." }
+          ]
+        },
+        "pho": {
+          "level": "sub", "title": "Cái tên bị thiếu", "skill": "help",
+          "why": "Em đã an toàn nhưng không ai biết. Người cứu hộ có thể mất thời gian đi tìm em trong tòa nhà.",
+          "question": "Làm sao để cô biết em đã ra ngoài?",
+          "better": "Tới điểm tập kết để cô điểm danh", "rewindTo": ["yard"],
+          "reasons": [
+            { "id": "safe_already", "label": "Em đã an toàn rồi nên về", "ack": "Em đã ra ngoài an toàn, điều đó rất tốt." },
+            { "id": "scared", "label": "Em sợ, chỉ muốn về nhà", "ack": "Muốn về với bố mẹ lúc sợ là chuyện rất bình thường." },
+            { "id": "no_one_cares", "label": "Em nghĩ không ai để ý em vắng mặt", "ack": "Em nghĩ mình không quan trọng lắm, nhưng cô rất cần biết em ở đâu." },
+            { "id": "didnt_know", "label": "Em không biết phải điểm danh", "ack": "Nhiều bạn cũng chưa biết điều này." }
+          ]
+        },
+        "kinh": {
+          "level": "danger", "title": "Mảnh kính vỡ", "skill": "risk",
+          "why": "Kính và mái có thể rơi khi cháy. Đứng sát tòa nhà còn cản đường cứu hộ.",
+          "question": "Đứng ở đâu thì vật rơi không tới được em?",
+          "better": "Tới điểm tập kết, xa tòa nhà", "rewindTo": ["yard"],
+          "reasons": [
+            { "id": "curious", "label": "Em muốn xem đám cháy", "ack": "Tò mò là chuyện rất bình thường." },
+            { "id": "look_for_nam", "label": "Em muốn tìm Nam từ bên ngoài", "ack": "Em lo cho bạn, em rất biết nghĩ cho người khác." },
+            { "id": "safe_outside", "label": "Em nghĩ ra ngoài là an toàn rồi", "ack": "Ra được ngoài là bước rất quan trọng, em đã làm được." },
+            { "id": "near_class", "label": "Em muốn đứng gần lớp mình", "ack": "Em muốn ở gần các bạn, điều đó dễ hiểu." }
+          ]
+        }
+      }
+    }
+  ]
+}

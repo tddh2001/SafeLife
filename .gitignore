@@ -1,0 +1,9 @@
+node_modules/
+.vercel/
+*.log
+
+# Khóa bí mật, không bao giờ đưa lên git
+.env
+.env.*
+.secret.local
+*serviceAccount*.json

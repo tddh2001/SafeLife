@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đăng ký · SafeLife</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,500,0..1,0&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/style.css">
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<script src="/assets/js/tailwind.config.js"></script>
+</head>
+<body class="min-h-screen bg-bg text-ink antialiased">
+  <div class="min-h-screen flex flex-col items-center px-4 md:justify-center md:py-12">
+    <div class="w-full max-w-[390px] md:max-w-[440px] flex flex-col items-center">
+      <!-- Điện thoại: logo có khiên ở thanh trên; máy tính: chữ SafeLife trên thẻ. -->
+      <header class="w-full py-4 md:pt-0 md:pb-0 md:mb-6 flex justify-center">
+        <p class="flex items-center gap-2 text-2xl md:text-3xl font-extrabold tracking-tight text-primary select-none">
+          <span class="icon fill md:hidden" aria-hidden="true">shield</span>SafeLife
+        </p>
+      </header>
+
+      <main class="w-full pb-8 md:pb-0">
+        <section class="bg-card border border-line rounded-card p-6 md:p-8 md:shadow-sm" aria-labelledby="signup-heading">
+          <h1 id="signup-heading" class="text-2xl font-bold mb-6">Tạo tài khoản</h1>
+
+          <form id="form" novalidate class="space-y-5">
+            <div>
+              <label for="username" class="block text-sm font-semibold mb-1.5">Tên đăng nhập</label>
+              <input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" required aria-describedby="username-hint"
+                class="w-full h-12 px-3.5 md:px-4 rounded-xl border border-line bg-card text-ink text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors">
+              <p id="username-hint" class="mt-1.5 text-xs leading-relaxed text-muted">3–20 ký tự: chữ thường không dấu, số, gạch dưới. Đừng dùng tên thật của em.</p>
+            </div>
+
+            <div>
+              <label for="password" class="block text-sm font-semibold mb-1.5">Mật khẩu</label>
+              <div class="relative">
+                <input id="password" name="password" type="password" autocomplete="new-password" minlength="6" required
+                  class="w-full h-12 pl-3.5 md:pl-4 pr-12 rounded-xl border border-line bg-card text-ink text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors">
+                <button type="button" data-reveal="password" data-label="mật khẩu" aria-label="Hiện mật khẩu" aria-pressed="false"
+                  class="absolute right-0.5 top-1/2 -translate-y-1/2 w-11 h-11 rounded-lg grid place-items-center text-muted hover:text-ink">
+                  <span class="icon text-xl" aria-hidden="true">visibility</span>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label for="password2" class="block text-sm font-semibold mb-1.5">Nhập lại mật khẩu</label>
+              <div class="relative">
+                <input id="password2" name="password2" type="password" autocomplete="new-password" minlength="6" required
+                  class="w-full h-12 pl-3.5 md:pl-4 pr-12 rounded-xl border border-line bg-card text-ink text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors">
+                <button type="button" data-reveal="password2" data-label="mật khẩu nhập lại" aria-label="Hiện mật khẩu nhập lại" aria-pressed="false"
+                  class="absolute right-0.5 top-1/2 -translate-y-1/2 w-11 h-11 rounded-lg grid place-items-center text-muted hover:text-ink">
+                  <span class="icon text-xl" aria-hidden="true">visibility</span>
+                </button>
+              </div>
+            </div>
+
+            <fieldset>
+              <legend class="block text-sm font-semibold mb-2">Em bao nhiêu tuổi?</legend>
+              <div class="space-y-2 md:space-y-2.5">
+                <label class="flex items-center gap-3 min-h-[44px] px-3.5 py-2.5 rounded-xl border border-line bg-card cursor-pointer hover:bg-bg transition-colors has-[:checked]:border-primary has-[:checked]:bg-primary-soft">
+                  <input type="radio" name="age_group" value="10_12" required class="w-4 h-4 accent-primary">
+                  <span class="text-sm font-medium">10–12 tuổi</span>
+                </label>
+                <label class="flex items-center gap-3 min-h-[44px] px-3.5 py-2.5 rounded-xl border border-line bg-card cursor-pointer hover:bg-bg transition-colors has-[:checked]:border-primary has-[:checked]:bg-primary-soft">
+                  <input type="radio" name="age_group" value="13_15" class="w-4 h-4 accent-primary">
+                  <span class="text-sm font-medium">13–15 tuổi</span>
+                </label>
+                <label class="flex items-center gap-3 min-h-[44px] px-3.5 py-2.5 rounded-xl border border-line bg-card cursor-pointer hover:bg-bg transition-colors has-[:checked]:border-primary has-[:checked]:bg-primary-soft">
+                  <input type="radio" name="age_group" value="16_plus" class="w-4 h-4 accent-primary">
+                  <span class="text-sm font-medium">16 tuổi trở lên</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <label id="consent-row" hidden class="flex items-start gap-3 min-h-[44px] p-3.5 rounded-xl bg-primary-soft border border-primary/20 cursor-pointer">
+              <input type="checkbox" name="consent" class="mt-0.5 w-5 h-5 shrink-0 accent-primary">
+              <span class="text-sm leading-snug font-medium">Bố mẹ hoặc thầy cô đã đồng ý cho em tạo tài khoản</span>
+            </label>
+
+            <p class="msg empty:hidden text-sm font-medium text-danger" role="alert"></p>
+
+            <button type="submit" disabled
+              class="w-full h-12 rounded-xl bg-primary text-on-primary font-semibold text-base hover:bg-primary/90 active:scale-[0.99] transition disabled:opacity-60 disabled:cursor-not-allowed">
+              Tạo tài khoản
+            </button>
+          </form>
+
+          <p class="mt-4 md:mt-6 text-center text-sm text-muted">
+            Đã có tài khoản?
+            <a href="/screens/login/login.html" class="inline-flex items-center min-h-[44px] px-1 font-bold text-primary hover:underline">Đăng nhập</a>
+          </p>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script type="module">
+    import { ROUTES, client } from '/assets/js/app.js';
+
+    // Không thu email thật: tên đăng nhập được đổi thành email nội bộ không nhận thư.
+    const EMAIL_DOMAIN = 'safelife.invalid';
+    const USERNAME_RE = /^[a-z0-9_]{3,20}$/;
+    const NETWORK = 'Chưa kết nối được. Em kiểm tra mạng rồi thử lại nhé.';
+    const CONSENT = 'Em cần bố mẹ hoặc thầy cô đồng ý trước khi tạo tài khoản.';
+    const TAKEN = 'Tên đăng nhập này đã có người dùng. Em chọn tên khác nhé.';
+
+    const form = document.querySelector('#form');
+    const msg = form.querySelector('.msg');
+    const btn = form.querySelector('button[type=submit]');
+
+    form.addEventListener('change', (e) => {
+      if (e.target.name === 'age_group') document.querySelector('#consent-row').hidden = e.target.value !== '10_12';
+    });
+
+    // Nút hiện/ẩn mật khẩu.
+    for (const b of document.querySelectorAll('[data-reveal]')) {
+      b.addEventListener('click', () => {
+        const input = document.getElementById(b.dataset.reveal);
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        b.querySelector('.icon').textContent = show ? 'visibility_off' : 'visibility';
+        b.setAttribute('aria-pressed', String(show));
+        b.setAttribute('aria-label', (show ? 'Ẩn ' : 'Hiện ') + b.dataset.label);
+      });
+    }
+
+    // Địa chỉ và khóa công khai của Supabase lấy qua /api/config (trong client()).
+    let sb;
+    try {
+      sb = await client();
+      const { data } = await sb.auth.getSession();
+      if (data.session) location.replace(ROUTES.map);
+      btn.disabled = false;
+    } catch {
+      msg.textContent = 'Chưa tải được phần đăng ký. Em kiểm tra mạng rồi tải lại trang nhé.';
+    }
+
+    function errorText(error) {
+      if (error.code === 'user_already_exists') return TAKEN;
+      if (error.code === 'weak_password') return 'Mật khẩu cần ít nhất 6 ký tự.';
+      if (error.code === 'over_request_rate_limit' || error.code === 'over_email_send_rate_limit') return 'Em thử nhiều lần quá. Đợi một lát rồi thử lại nhé.';
+      if (/consent_required/.test(error.message || '')) return CONSENT;
+      if (error.status === 0 || error.name === 'AuthRetryableFetchError') return NETWORK;
+      return 'Có lỗi xảy ra. Em thử lại sau nhé.';
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!sb) return;
+      const username = form.username.value.trim().toLowerCase();
+      const password = form.password.value;
+      const age = form.age_group.value;
+      const consent = form.consent.checked;
+
+      let invalid = '';
+      if (!USERNAME_RE.test(username)) invalid = 'Tên đăng nhập cần 3–20 ký tự: chữ thường không dấu, số hoặc gạch dưới.';
+      else if (password.length < 6) invalid = 'Mật khẩu cần ít nhất 6 ký tự.';
+      else if (password !== form.password2.value) invalid = 'Hai mật khẩu chưa giống nhau.';
+      else if (!age) invalid = 'Em chọn nhóm tuổi nhé.';
+      else if (age === '10_12' && !consent) invalid = CONSENT;
+      if (invalid) {
+        msg.textContent = invalid;
+        return;
+      }
+
+      btn.disabled = true;
+      msg.textContent = '';
+      try {
+        const { data, error } = await sb.auth.signUp({
+          email: `${username}@${EMAIL_DOMAIN}`,
+          password,
+          options: { data: { username, age_group: age, consent } },
+        });
+        if (error) msg.textContent = errorText(error);
+        else if (data.session) return location.replace(ROUTES.map);
+        else msg.textContent = 'Chưa vào được. Người quản lý cần tắt xác nhận email trong Supabase.';
+      } catch {
+        msg.textContent = NETWORK;
+      }
+      btn.disabled = false;
+    });
+  </script>
+</body>
+</html>
