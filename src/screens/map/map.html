@@ -9,13 +9,39 @@
 <link rel="stylesheet" href="/assets/css/style.css">
 <script src="https://cdn.tailwindcss.com/3.4.16"></script>
 <script src="/assets/js/tailwind.config.js"></script>
+<style>
+  /* Nút tình huống trên đường đi: khối tròn nổi, nhấn xuống khi bấm. */
+  .node { width: 76px; height: 76px; border-radius: 9999px; display: grid; place-items: center; position: relative;
+    box-shadow: 0 7px 0 rgb(var(--shade)); transition: transform .12s, box-shadow .12s; }
+  .node:active { transform: translateY(5px); box-shadow: 0 2px 0 rgb(var(--shade)); }
+  .node .icon { font-size: 36px; }
+  .node-done { background: rgb(var(--safe)); color: #fff; --shade: 31 118 78; }
+  .node-open { background: rgb(var(--primary)); color: rgb(var(--on-primary)); --shade: 20 78 170; }
+  .node-lock { background: rgb(var(--line)); color: rgb(var(--lock)); --shade: 170 179 187; }
+  .node-soon { background: rgb(var(--card)); color: rgb(var(--lock)); border: 3px dashed rgb(var(--line)); --shade: 212 219 230; }
+  html.dark .node-lock { --shade: 34 40 52; } html.dark .node-soon { --shade: 34 40 52; }
+  /* Vòng tiến độ (số kết thúc đã mở) quanh nút đang chơi. */
+  .ring-progress { position: absolute; inset: -9px; transform: rotate(-90deg); pointer-events: none; }
+  /* Nút tiếp theo: vòng sáng lan ra. */
+  .node-next::after { content: ""; position: absolute; inset: -10px; border-radius: 9999px; border: 4px solid rgb(var(--primary) / .45);
+    animation: halo 1.6s ease-out infinite; }
+  @keyframes halo { from { transform: scale(.9); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
+  .start-tip { animation: bob 1.4s ease-in-out infinite alternate; }
+  @keyframes bob { to { transform: translate(-50%, -6px); } }
+  .mascot { animation: sway 2.6s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+  @keyframes sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+  .deco { animation: float 4s ease-in-out infinite alternate; }
+  @keyframes float { to { transform: translateY(-6px); } }
+  .pop { animation: popin .18s ease-out; }
+  @keyframes popin { from { opacity: 0; transform: translateY(-6px) scale(.97); } }
+</style>
 </head>
 <body class="min-h-screen bg-bg text-ink antialiased">
-  <main class="w-full max-w-6xl mx-auto px-4 pt-2 pb-6 md:px-6 md:py-8 flex flex-col gap-6 md:gap-8">
-    <p id="status" class="text-sm text-muted py-6 text-center" role="status">Đang tải bản đồ...</p>
+  <main class="w-full max-w-6xl mx-auto px-4 pt-3 pb-10 md:px-6 md:pt-6">
+    <p id="status" class="text-sm text-muted py-10 text-center" role="status">Đang tải bản đồ...</p>
 
     <!-- Lỗi mạng/Supabase -->
-    <section id="error" hidden class="bg-card border border-line rounded-card p-5 md:p-6 shadow-sm flex flex-col gap-3 items-start" role="alert">
+    <section id="error" hidden class="max-w-md mx-auto bg-card border border-line rounded-card p-5 shadow-sm flex flex-col gap-3 items-start" role="alert">
       <div class="flex items-center gap-2 font-bold text-lg">
         <span class="icon text-sub" aria-hidden="true">wifi_off</span>Chưa tải được bản đồ
       </div>
@@ -23,128 +49,278 @@
       <button type="button" id="retry" class="min-h-[44px] px-5 rounded-xl bg-primary text-on-primary font-semibold hover:bg-primary/90">Tải lại</button>
     </section>
 
-    <!-- Thẻ chào -->
-    <section id="hello" hidden class="bg-card border border-line/60 rounded-card p-5 md:p-6 shadow-sm">
-      <div class="flex items-start justify-between gap-3 md:items-center md:mb-4">
-        <div class="min-w-0">
-          <h1 class="text-xl md:text-2xl font-bold break-words">Chào <span id="hello-name"></span>!</h1>
-          <p id="hello-level" class="text-sm md:text-base font-medium text-muted mt-1"></p>
+    <div id="layout" hidden class="lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-10 items-start">
+      <!-- Con đường -->
+      <section aria-labelledby="map-heading" class="min-w-0">
+        <h1 id="map-heading" class="sr-only">Bản đồ nhiệm vụ</h1>
+        <!-- Thanh trạng thái gọn (điện thoại, máy tính bảng) -->
+        <div class="lg:hidden flex items-center gap-3 bg-card border border-line/60 rounded-card px-4 py-3 mb-5 shadow-sm">
+          <span class="w-10 h-10 rounded-full bg-primary-soft text-primary grid place-items-center font-extrabold" data-level-badge></span>
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-bold truncate" data-hello></p>
+            <div class="h-2.5 bg-line/50 rounded-full overflow-hidden mt-1.5"><div class="h-full bg-primary rounded-full" data-fill style="width:0%"></div></div>
+          </div>
+          <span class="text-sm font-bold text-primary whitespace-nowrap" data-points></span>
         </div>
-        <div class="md:hidden w-10 h-10 rounded-xl bg-primary-soft text-primary grid place-items-center shrink-0" aria-hidden="true">
-          <span class="icon fill text-xl">stars</span>
-        </div>
-        <p data-next class="hidden md:block text-sm font-medium text-muted shrink-0"></p>
-      </div>
-      <div class="mt-4 md:mt-0">
-        <div id="hello-bar" class="w-full h-2.5 md:h-3 bg-line/50 rounded-full overflow-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100">
-          <div id="hello-fill" class="h-full bg-primary rounded-full transition-all duration-500" style="width:0%"></div>
-        </div>
-        <p data-next class="md:hidden text-xs font-medium text-muted mt-2"></p>
-      </div>
-    </section>
+        <div id="path" class="flex flex-col gap-4 max-w-[440px] mx-auto"></div>
+      </section>
 
-    <!-- Bản đồ -->
-    <section id="map" hidden class="flex flex-col gap-6 md:gap-5" aria-labelledby="map-heading">
-      <h2 id="map-heading" class="text-lg md:text-xl font-extrabold md:font-bold tracking-tight md:tracking-normal">Bản đồ nhiệm vụ</h2>
-      <div id="topics" class="grid grid-cols-1 md:grid-cols-3 gap-6 items-start"></div>
-    </section>
+      <!-- Cột thông tin (máy tính) -->
+      <aside class="hidden lg:flex flex-col gap-5 sticky top-24">
+        <div class="bg-card border border-line/60 rounded-card p-5 shadow-sm">
+          <p class="text-sm text-muted">Chào</p>
+          <p class="text-xl font-extrabold break-words" data-name></p>
+          <div class="flex items-center gap-3 mt-4">
+            <span class="w-12 h-12 rounded-full bg-primary-soft text-primary grid place-items-center font-extrabold text-lg" data-level-badge></span>
+            <div class="flex-1">
+              <p class="font-bold" data-level></p>
+              <div class="h-2.5 bg-line/50 rounded-full overflow-hidden mt-1.5"><div class="h-full bg-primary rounded-full" data-fill style="width:0%"></div></div>
+              <p class="text-xs text-muted mt-1.5" data-next></p>
+            </div>
+          </div>
+        </div>
+        <div class="bg-card border border-line/60 rounded-card p-5 shadow-sm">
+          <h2 class="font-bold">Tiến độ các chặng</h2>
+          <ul id="stages" class="mt-3 space-y-3"></ul>
+        </div>
+        <a href="/screens/collection/collection.html" class="bg-card border border-line/60 rounded-card p-5 shadow-sm flex items-center gap-3 hover:border-primary min-h-[44px]">
+          <span class="icon text-primary" aria-hidden="true">collections_bookmark</span>
+          <span class="flex-1 font-semibold">Bộ sưu tập kết thúc</span>
+          <span class="text-sm font-bold text-primary" id="endingsTotal"></span>
+        </a>
+      </aside>
+    </div>
   </main>
 
   <script type="module">
     import { ROUTES, requireUser, loadProfile, loadProgress, loadScenarios, TOPICS, scenarioState, levelInfo, mountChrome } from '/assets/js/app.js';
 
     const $ = (s) => document.querySelector(s);
-
-    // Tạo phần tử; chữ luôn đặt bằng textContent.
-    function el(tag, className, text) {
+    const el = (tag, className, text) => {
       const n = document.createElement(tag);
       if (className) n.className = className;
       if (text != null) n.textContent = text;
       return n;
-    }
-    const icon = (name, extra = '') => {
-      const s = el('span', 'icon ' + extra, name);
-      s.setAttribute('aria-hidden', 'true');
-      return s;
     };
+    const icon = (name, extra = '') => { const s = el('span', 'icon ' + extra, name); s.setAttribute('aria-hidden', 'true'); return s; };
 
-    const CHIP = 'shrink-0 inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold';
+    // Hình trang trí cho từng chặng (SVG tự vẽ, không phải nội dung).
+    const DECO = {
+      school: '<svg viewBox="0 0 120 100" width="104" aria-hidden="true"><path d="M8 40l52-30 52 30z" fill="#b8442e"/><rect x="16" y="40" width="88" height="54" fill="#f7c548"/><rect x="50" y="62" width="20" height="32" fill="#0f5c5c"/><g fill="#0f6f6c"><rect x="24" y="50" width="16" height="14"/><rect x="80" y="50" width="16" height="14"/><rect x="24" y="72" width="16" height="14"/><rect x="80" y="72" width="16" height="14"/></g><path d="M60 10V-6" stroke="#666" stroke-width="3"/><path d="M61-6h16v10H61z" fill="#d92f25"/></svg>',
+      traffic: '<svg viewBox="0 0 120 110" width="96" aria-hidden="true"><rect x="54" y="50" width="10" height="58" fill="#33484d"/><rect x="40" y="2" width="38" height="70" rx="10" fill="#1d2f33"/><circle cx="59" cy="18" r="9" fill="#ef5a4e"/><circle cx="59" cy="38" r="9" fill="#5f5a2a"/><circle cx="59" cy="58" r="9" fill="#3ddc84"/><g fill="#fff"><rect x="4" y="100" width="12" height="6"/><rect x="24" y="100" width="12" height="6"/><rect x="84" y="100" width="12" height="6"/><rect x="104" y="100" width="12" height="6"/></g></svg>',
+      self: '<svg viewBox="0 0 120 110" width="100" aria-hidden="true"><rect x="28" y="60" width="8" height="46" fill="#7a4a2b"/><circle cx="32" cy="48" r="28" fill="#1f7a55"/><circle cx="24" cy="40" r="16" fill="#33966b"/><rect x="82" y="66" width="7" height="40" fill="#7a4a2b"/><circle cx="85" cy="58" r="22" fill="#2e9e6a"/><path d="M50 106q10-16 20 0z" fill="#57ad72"/></svg>',
+    };
+    // Trợ lý An (hình khiên), đứng cạnh nút tiếp theo.
+    const AN = '<svg viewBox="0 0 60 64" width="58" aria-hidden="true"><ellipse cx="30" cy="61" rx="16" ry="3" fill="#0002"/><path d="M30 3l24 8v18q0 19-24 28Q6 48 6 29V11z" fill="#1f6feb"/><path d="M30 3l24 8v18q0 19-24 28z" fill="#5b9cff"/><circle cx="21" cy="27" r="4" fill="#fff"/><circle cx="39" cy="27" r="4" fill="#fff"/><circle cx="22" cy="28" r="2" fill="#12302f"/><circle cx="40" cy="28" r="2" fill="#12302f"/><path d="M21 37q9 8 18 0" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>';
 
-    function openCard(s, prog, totalEndings) {
-      const card = el('article', 'bg-card md:bg-bg border border-line/60 md:border-line rounded-card md:rounded-xl p-4 shadow-sm md:shadow-none flex flex-col gap-3');
-      const head = el('div', 'flex items-start justify-between gap-2');
-      head.append(el('h4', 'text-base font-bold md:font-semibold leading-snug', s.title));
-      const plays = prog?.plays || 0;
-      const found = prog?.endings?.length || 0;
-      let chip;
-      if (!plays) chip = el('span', CHIP + ' bg-line/50 text-muted', 'Chưa chơi');
-      else chip = el('span', CHIP + ' bg-primary-soft text-primary', totalEndings ? `${found}/${totalEndings} kết thúc` : `${found} kết thúc`);
-      head.append(chip);
-      card.append(head);
+    // Vị trí ngang (phần trăm) của nút theo thứ tự trên toàn bản đồ: đường uốn lượn.
+    const XS = [50, 31, 22, 31, 50, 69, 78, 69];
+    const STEP = 132;        // khoảng cách dọc giữa hai nút (px)
+    const TOP = 118;         // nút đầu cách mép trên chặng (đủ chỗ cho bóng chữ "Bắt đầu")
 
-      const label = plays ? 'Chơi lại' : 'Chơi';
-      const a = el('a', 'w-full h-12 rounded-xl bg-primary text-on-primary font-bold text-sm md:text-base flex items-center justify-center gap-2 hover:bg-primary/90 active:scale-[0.98] transition');
-      a.href = ROUTES.play(s.id);
-      a.setAttribute('aria-label', `${label}: ${s.title}`);
-      a.append(el('span', '', label), icon(plays ? 'replay' : 'play_arrow', 'fill text-lg'));
-      card.append(a);
-      return card;
+    const STAGE_COLOR = { school: 'bg-primary', traffic: 'bg-sub', self: 'bg-safe' };
+    const STAGE_TEXT = { school: 'text-on-primary', traffic: 'text-[#1d2433]', self: 'text-white' };
+
+    let openPop = null;
+    function closePop() {
+      if (!openPop) return;
+      openPop.pop.remove();
+      openPop.btn.setAttribute('aria-expanded', 'false');
+      openPop = null;
     }
 
-    function lockedCard(s) {
-      const card = el('article', 'bg-card/70 md:bg-bg border border-line/40 rounded-card md:rounded-xl p-4 flex flex-col gap-2 text-lock');
-      const head = el('div', 'flex items-center justify-between gap-2');
-      head.append(el('h4', 'text-base font-semibold leading-snug', s.title), icon('lock', 'text-xl shrink-0'));
-      card.append(head, el('p', 'text-xs leading-relaxed', 'Mở khi đạt kết thúc an toàn ở tình huống trước'));
-      card.setAttribute('aria-label', `${s.title}, đang khóa`);
-      return card;
-    }
-
-    function soonCard(s) {
-      const card = el('article', 'bg-card/70 md:bg-bg border border-line/40 rounded-card md:rounded-xl p-4 flex items-center md:items-start md:flex-col justify-between gap-2 md:gap-2.5');
-      card.append(el('h4', 'text-base font-semibold leading-snug text-muted', s.title), el('span', CHIP + ' bg-line/50 text-muted', 'Sắp có'));
-      return card;
+    function popover(btn, wrap, x, y, info) {
+      if (openPop?.btn === btn) return closePop();
+      closePop();
+      const pop = el('div', 'pop absolute z-20 w-[260px] bg-card border border-line rounded-card shadow-lg p-4');
+      pop.id = btn.getAttribute('aria-controls');
+      pop.style.top = (y + 56) + 'px';
+      pop.style.left = `clamp(0px, calc(${x}% - 130px), calc(100% - 260px))`;
+      pop.append(el('p', 'text-xs font-bold uppercase tracking-wide text-muted', info.kicker));
+      pop.append(el('p', 'text-lg font-extrabold leading-snug mt-0.5', info.title));
+      if (info.detail) pop.append(el('p', 'text-sm text-muted mt-1.5 leading-relaxed', info.detail));
+      if (info.href) {
+        const a = el('a', 'mt-3 w-full min-h-[48px] rounded-xl bg-primary text-on-primary font-bold flex items-center justify-center gap-2', info.action);
+        a.href = info.href;
+        a.prepend(icon(info.actionIcon, 'fill text-xl'));
+        pop.append(a);
+      }
+      wrap.append(pop);
+      btn.setAttribute('aria-expanded', 'true');
+      openPop = { btn, pop };
+      pop.querySelector('a')?.focus({ preventScroll: true });
     }
 
     function render(profile, progress, scenarios) {
       const pts = profile.points || 0;
       const lv = levelInfo(pts);
-      $('#hello-name').textContent = profile.username || 'em';
-      $('#hello-level').textContent = `Cấp ${lv.level} · ${pts} điểm`;
-      $('#hello-fill').style.width = lv.pct + '%';
-      const bar = $('#hello-bar');
-      bar.setAttribute('aria-valuenow', String(lv.pct));
-      bar.setAttribute('aria-label', `Tiến độ lên cấp ${lv.level + 1}`);
-      for (const n of document.querySelectorAll('[data-next]')) n.textContent = `còn ${lv.toNext} điểm lên cấp ${lv.level + 1}`;
+      document.querySelectorAll('[data-name]').forEach((n) => (n.textContent = profile.username || 'em'));
+      document.querySelectorAll('[data-hello]').forEach((n) => (n.textContent = `Chào ${profile.username || 'em'} · Cấp ${lv.level}`));
+      document.querySelectorAll('[data-level]').forEach((n) => (n.textContent = `Cấp ${lv.level}`));
+      document.querySelectorAll('[data-level-badge]').forEach((n) => (n.textContent = String(lv.level)));
+      document.querySelectorAll('[data-points]').forEach((n) => (n.textContent = `${pts} điểm`));
+      document.querySelectorAll('[data-next]').forEach((n) => (n.textContent = `${pts} điểm · còn ${lv.toNext} điểm lên cấp ${lv.level + 1}`));
+      document.querySelectorAll('[data-fill]').forEach((n) => (n.style.width = lv.pct + '%'));
 
       const byId = Object.fromEntries((scenarios || []).map((s) => [s.id, s]));
-      const box = $('#topics');
-      box.replaceChildren();
-      for (const topic of TOPICS) {
-        const col = el('section', 'flex flex-col gap-3 md:gap-4 md:bg-card md:border md:border-line/60 md:rounded-xl md:p-5 md:shadow-sm');
-        col.setAttribute('aria-label', topic.name);
-        const head = el('div', 'flex items-center gap-2 md:gap-3 md:pb-2 md:border-b md:border-line/40');
-        const badge = el('div', 'w-8 h-8 md:w-10 md:h-10 rounded-lg bg-primary-soft text-primary grid place-items-center');
-        badge.append(icon(topic.icon, 'text-lg md:text-2xl'));
-        head.append(badge, el('h3', 'text-base md:text-lg font-bold', topic.name));
-        const list = el('div', 'flex flex-col gap-3');
+      const totalOf = (id) => Object.keys(byId[id]?.endings || {}).length;
+
+      // Nút "tiếp theo": tình huống mở đầu tiên chưa hoàn thành.
+      let nextId = null;
+      for (const t of TOPICS) t.scenarios.forEach((s, i) => {
+        if (!nextId && scenarioState(t, i, progress) === 'open' && !progress[s.id]?.completed) nextId = s.id;
+      });
+
+      const path = $('#path');
+      path.replaceChildren();
+      const stages = $('#stages');
+      stages.replaceChildren();
+      let g = 0, opened = 0, total = 0;
+
+      TOPICS.forEach((topic, ti) => {
+        const done = topic.scenarios.filter((s) => progress[s.id]?.completed).length;
+        // Dải tiêu đề chặng
+        const band = el('div', `rounded-card px-5 py-4 flex items-center gap-3 shadow-sm ${STAGE_COLOR[topic.id]} ${STAGE_TEXT[topic.id]}`);
+        const txt = el('div', 'flex-1 min-w-0');
+        txt.append(el('p', 'text-xs font-bold uppercase tracking-wider opacity-80', `Chặng ${ti + 1}`), el('h2', 'text-xl font-extrabold leading-tight', topic.name));
+        band.append(txt, el('span', 'text-sm font-bold bg-black/10 rounded-full px-3 py-1', `${done}/${topic.scenarios.length}`), icon(topic.icon, 'text-3xl'));
+        path.append(band);
+
+        const li = el('li', 'flex items-center gap-3');
+        const dot = el('span', `w-9 h-9 rounded-full grid place-items-center ${STAGE_COLOR[topic.id]} ${STAGE_TEXT[topic.id]}`);
+        dot.append(icon(topic.icon, 'text-lg'));
+        const bar = el('div', 'flex-1');
+        bar.append(el('p', 'text-sm font-semibold', topic.name));
+        const track = el('div', 'h-2 bg-line/50 rounded-full overflow-hidden mt-1');
+        const fillEl = el('div', `h-full rounded-full ${STAGE_COLOR[topic.id]}`);
+        fillEl.style.width = (done / topic.scenarios.length) * 100 + '%';
+        track.append(fillEl); bar.append(track);
+        li.append(dot, bar, el('span', 'text-sm font-bold text-muted', `${done}/${topic.scenarios.length}`));
+        stages.append(li);
+
+        // Đường đi của chặng
+        const n = topic.scenarios.length;
+        const h = TOP + (n - 1) * STEP + 110;
+        const wrap = el('div', 'relative');
+        wrap.style.height = h + 'px';
+        const pts2 = topic.scenarios.map((_, i) => ({ x: XS[(g + i) % XS.length], y: TOP + i * STEP }));
+
+        // Nét đường nối các nút; đoạn đã qua (tình huống trước đã xong) tô màu.
+        const svgNS = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('class', 'absolute inset-0 w-full h-full');
+        svg.setAttribute('viewBox', `0 0 100 ${h}`);
+        svg.setAttribute('preserveAspectRatio', 'none');
+        svg.setAttribute('aria-hidden', 'true');
+        for (let i = 1; i < n; i++) {
+          const a = pts2[i - 1], b = pts2[i], my = (a.y + b.y) / 2;
+          const p = document.createElementNS(svgNS, 'path');
+          p.setAttribute('d', `M${a.x} ${a.y} C${a.x} ${my} ${b.x} ${my} ${b.x} ${b.y}`);
+          const lit = !!progress[topic.scenarios[i - 1].id]?.completed;
+          p.setAttribute('stroke', lit ? 'rgb(var(--primary))' : 'rgb(var(--line))');
+          p.setAttribute('stroke-width', '10');
+          p.setAttribute('stroke-linecap', 'round');
+          p.setAttribute('stroke-dasharray', lit ? '0' : '2 18');
+          p.setAttribute('fill', 'none');
+          p.setAttribute('vector-effect', 'non-scaling-stroke');
+          svg.append(p);
+        }
+        wrap.append(svg);
+
+        // Hình trang trí ở phía đối diện với nút giữa.
+        const mid = pts2[Math.min(1, n - 1)];
+        const deco = el('div', 'deco absolute pointer-events-none opacity-90');
+        deco.innerHTML = DECO[topic.id];
+        deco.style.top = (mid.y - 40) + 'px';
+        deco.style[mid.x < 50 ? 'right' : 'left'] = '0';
+        wrap.append(deco);
+
         topic.scenarios.forEach((s, i) => {
           const state = scenarioState(topic, i, progress);
-          const data = byId[s.id];
-          const title = data?.title || s.title;
-          const item = { ...s, title };
-          if (state === 'locked') list.append(lockedCard(item));
-          else if (state === 'soon') list.append(soonCard(item));
-          else list.append(openCard(item, progress[s.id], data?.endings ? Object.keys(data.endings).length : 0));
-        });
-        col.append(head, list);
-        box.append(col);
-      }
+          const title = byId[s.id]?.title || s.title;
+          const prog = progress[s.id];
+          const found = prog?.endings?.length || 0, all = totalOf(s.id);
+          if (state === 'open') { opened += found; total += all; }
+          const { x, y } = pts2[i];
+          const isNext = s.id === nextId;
+          const doneS = !!prog?.completed;
 
+          const btn = el('button', 'node absolute -translate-x-1/2 -translate-y-1/2 focus-visible:outline-offset-4');
+          btn.type = 'button';
+          btn.style.left = x + '%';
+          btn.style.top = y + 'px';
+          btn.setAttribute('aria-expanded', 'false');
+          btn.setAttribute('aria-controls', 'pop-' + s.id);
+
+          let info, status;
+          if (state === 'locked') {
+            btn.classList.add('node-lock'); btn.append(icon('lock', 'fill'));
+            status = 'đang khóa';
+            info = { kicker: `Chặng ${ti + 1} · ${topic.name}`, title, detail: 'Đạt kết thúc an toàn ở tình huống trước để mở.' };
+          } else if (state === 'soon') {
+            btn.classList.add('node-soon'); btn.append(icon('hourglass_top'));
+            status = 'sắp có';
+            info = { kicker: `Chặng ${ti + 1} · ${topic.name}`, title, detail: 'Tình huống này đang được soạn. Em quay lại sau nhé!' };
+          } else {
+            btn.classList.add(doneS ? 'node-done' : 'node-open');
+            btn.append(icon(doneS ? 'star' : prog?.plays ? 'replay' : 'play_arrow', 'fill'));
+            if (isNext) btn.classList.add('node-next');
+            if (prog?.plays && all) {
+              // Vòng tiến độ: số kết thúc đã mở trên tổng số.
+              const r = 46, c = 2 * Math.PI * r;
+              const ring = document.createElementNS(svgNS, 'svg');
+              ring.setAttribute('class', 'ring-progress');
+              ring.setAttribute('viewBox', '0 0 100 100');
+              ring.setAttribute('aria-hidden', 'true');
+              ring.innerHTML = `<circle cx="50" cy="50" r="${r}" fill="none" stroke="rgb(var(--line))" stroke-width="6"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="rgb(var(--sub))" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(found / all) * c} ${c}"/>`;
+              btn.append(ring);
+            }
+            status = doneS ? `đã hoàn thành, ${found}/${all} kết thúc` : prog?.plays ? `đang chơi, ${found}/${all} kết thúc` : 'chưa chơi';
+            info = {
+              kicker: `Chặng ${ti + 1} · ${topic.name}`, title,
+              detail: prog?.plays ? `Đã mở ${found}/${all} kết thúc.${doneS ? ' Thử tìm các kết thúc khác nhé!' : ''}` : 'Mỗi lựa chọn dẫn tới một kết thúc khác nhau.',
+              href: ROUTES.play(s.id), action: prog?.plays ? 'Chơi lại' : 'Bắt đầu', actionIcon: prog?.plays ? 'replay' : 'play_arrow',
+            };
+          }
+          btn.setAttribute('aria-label', `${title}: ${status}`);
+          btn.addEventListener('click', (e) => { e.stopPropagation(); popover(btn, wrap, x, y, info); });
+          wrap.append(btn);
+
+          // Tên tình huống dưới nút
+          const label = el('p', `absolute -translate-x-1/2 max-w-[150px] w-max text-center text-xs font-semibold leading-tight px-2 py-1 rounded-lg bg-bg/90 ${state === 'open' ? 'text-ink' : 'text-muted'}`, title);
+          label.style.left = x + '%';
+          label.style.top = (y + 52) + 'px';
+          label.setAttribute('aria-hidden', 'true');
+          wrap.append(label);
+
+          if (isNext) {
+            const tip = el('div', 'start-tip absolute -translate-x-1/2 bg-card border-2 border-line text-primary font-extrabold text-sm uppercase tracking-wide rounded-xl px-3 py-1.5 shadow-sm pointer-events-none', prog?.plays ? 'Chơi tiếp' : 'Bắt đầu');
+            tip.style.left = x + '%';
+            tip.style.top = (y - 84) + 'px';
+            tip.setAttribute('aria-hidden', 'true');
+            wrap.append(tip);
+            const an = el('div', 'mascot absolute pointer-events-none');
+            an.innerHTML = AN;
+            an.style.top = (y - 34) + 'px';
+            an.style.left = x < 50 ? `calc(${x}% + 56px)` : `calc(${x}% - 114px)`;
+            wrap.append(an);
+            btn.dataset.next = '1';
+          }
+        });
+        g += n;
+        path.append(wrap);
+      });
+
+      $('#endingsTotal').textContent = total ? `${opened}/${total}` : '';
       $('#status').hidden = true;
-      $('#hello').hidden = false;
-      $('#map').hidden = false;
+      $('#layout').hidden = false;
+      // Cuộn tới nút tiếp theo nếu nó nằm dưới màn hình.
+      const nx = path.querySelector('[data-next]');
+      if (nx && nx.getBoundingClientRect().top > innerHeight - 120) nx.scrollIntoView({ block: 'center' });
     }
+
+    document.addEventListener('click', (e) => { if (openPop && !openPop.pop.contains(e.target)) closePop(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && openPop) { const b = openPop.btn; closePop(); b.focus(); } });
 
     let chromeMounted = false;
     async function start() {

@@ -12,6 +12,11 @@ Cập nhật: 24/12/2026. Yêu cầu sản phẩm nằm ở `PRD.md`, quy tắc 
 - Lỗi đã gặp và sửa: rời trang ngay sau kết thúc làm hủy các lệnh ghi nối tiếp, và trình duyệt ghi đè dữ liệu cũ → gộp thành `record_attempt`. Chrome gửi lại yêu cầu `keepalive` khi rời trang → ghi trùng → thêm `client_id`.
 - Chưa deploy Vercel; chưa chạy `vercel dev` (CLI chưa đăng nhập). Hai tình huống MVP còn lại chưa soạn (cần duyệt sơ đồ nhánh trước). Chưa có giao diện tối trên Stitch (code thì đã có).
 
+## Bản đồ (24/12/2026)
+
+- Người dùng chê bản đồ dạng thẻ, muốn "bản đồ đúng nghĩa, giống Duolingo". Đã đổi `src/screens/map/map.html` thành con đường uốn lượn: mỗi chủ đề là một chặng có dải tiêu đề, tình huống là nút tròn zigzag, đoạn đã qua tô màu, nút tiếp theo có vòng sáng + chữ "Bắt đầu" + An đứng cạnh, bấm nút hiện thẻ nhỏ (Bắt đầu/Chơi lại hoặc lý do khóa). Máy tính có cột thông tin bên phải. Hình vẽ tự làm, không chép giao diện Duolingo.
+- Thiết kế Stitch (màn 03) vẫn là bản dạng thẻ cũ, chưa cập nhật.
+
 ## Quá trình và phản hồi của người dùng
 
 1. Bản đầu: tìm 4 dấu hiệu, chạm đúng đồ vật để đi tiếp. Người dùng chê **đứng yên, chán**.
