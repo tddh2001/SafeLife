@@ -15,7 +15,7 @@ Cập nhật: 24/12/2026. Yêu cầu sản phẩm nằm ở `PRD.md`, quy tắc 
 ## Bản đồ (24/12/2026)
 
 - Người dùng chê bản đồ dạng thẻ, muốn "bản đồ đúng nghĩa, giống Duolingo". Đã đổi `src/screens/map/map.html` thành con đường uốn lượn: mỗi chủ đề là một chặng có dải tiêu đề, tình huống là nút tròn zigzag, đoạn đã qua tô màu, nút tiếp theo có vòng sáng + chữ "Bắt đầu" + An đứng cạnh, bấm nút hiện thẻ nhỏ (Bắt đầu/Chơi lại hoặc lý do khóa). Máy tính có cột thông tin bên phải. Hình vẽ tự làm, không chép giao diện Duolingo.
-- Thiết kế Stitch (màn 03) vẫn là bản dạng thẻ cũ, chưa cập nhật.
+- Stitch đã có màn mới "03 Bản đồ nhiệm vụ (con đường) - Mobile" và "- Desktop". Hai màn "03 Bản đồ nhiệm vụ" dạng thẻ cũ vẫn còn trong project, có thể xóa tay.
 
 ## Quá trình và phản hồi của người dùng
 
